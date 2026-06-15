@@ -1,0 +1,33 @@
+@page "/arena/{ContestId:int}"
+@using RhymeContest.Blazor.Server.Shared.LiveArena
+
+<PageTitle>Live Arena</PageTitle>
+
+<div class="rc-live-arena rc-theater-stage">
+    <div class="rc-live-hero">
+        <div>
+            <div class="rc-live-kicker">LIVE конкурс</div>
+            <h1>Поэтическая сцена #@ContestId</h1>
+            <p>Голосование, чат и рейтинг обновляются в реальном времени.</p>
+        </div>
+        <a class="rc-live-back" href="/contests">← К конкурсам</a>
+    </div>
+
+    <div class="rc-live-grid">
+        <section class="rc-live-main rc-theater-main">
+            <div class="rc-stage-curtain left"></div>
+            <div class="rc-stage-curtain right"></div>
+            <LiveArenaLeaderboard ContestId="@ContestId" />
+            <VoteFxLayer />
+        </section>
+        <aside class="rc-live-side">
+            <LivePresence ContestId="@ContestId" />
+            <LiveChat ContestId="@ContestId" />
+        </aside>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int ContestId { get; set; }
+}

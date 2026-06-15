@@ -1,0 +1,13 @@
+Исправления входа /LoginPage:
+
+1) App.razor использует <XafApplication /> вместо обычного Blazor Router.
+2) DefaultPolicy теперь принимает Cookie + JWT. Без Cookie вход через XAF LoginPage создавал cookie, но приложение снова считало пользователя неавторизованным.
+3) Updater снова создаёт стартового Admin с административной ролью.
+
+Тестовый вход после обновления БД:
+Login: Admin
+Password: пустой
+
+Если база уже была создана до этого патча, запусти один раз:
+RhymeContest.Blazor.Server.exe --updateDatabase --forceUpdate
+или удали локальную БД RhymeContest в LocalDB и дай приложению создать её заново.

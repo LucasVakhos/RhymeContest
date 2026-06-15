@@ -1,0 +1,62 @@
+@using RhymeContest.Blazor.Server.Services.Production
+
+<div class="scc-live-card">
+    <div class="scc-live-card-head">
+        <h2>Live рейтинг</h2>
+        <span class="scc-live-dot on"></span>
+    </div>
+
+    @if (items.Count == 0)
+    {
+        <div class="scc-live-empty">Голоса ещё не поступали. Табло готово к подключению к реальному движку голосования.</div>
+    }
+    else
+    {
+        <ol class="scc-live-leaderboard">
+            @foreach (var item in items)
+            {
+                <li class="scc-live-row">
+                    <span class="place">@item.Place</span>
+                    <span class="entry">@item.EntryNumber</span>
+                    <span class="title">@item.Title</span>
+                    <strong>@item.Score</strong>
+                    <small>@item.VoteCount голос.</small>
+                </li>
+            }
+        </ol>
+    }
+
+    <div class="scc-live-test-vote">
+        <input type="number" min="1" @bind="entryId" placeholder="№ работы" />
+        <select @bind="score">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+        </select>
+        <button @onclick="SendVote">Live vote</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int ContestId { get; set; }
+
+    private readonly List<LeaderboardItem> items = new();
+    private int entryId = 1;
+    private int score = 5;
+
+    private Task SendVote()
+    {
+        items.Add(new LeaderboardItem
+        {
+            Place = items.Count + 1,
+            EntryId = entryId,
+            EntryNumber = entryId.ToString("000"),
+            Title = "Тестовая работа",
+            Score = score,
+            VoteCount = 1
+        });
+        return Task.CompletedTask;
+    }
+}

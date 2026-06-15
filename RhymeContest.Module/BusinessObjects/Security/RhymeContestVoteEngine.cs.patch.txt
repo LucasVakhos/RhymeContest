@@ -1,0 +1,14 @@
+В RhymeContestVoteEngine при создании обычного голоса:
+
+rating.IsPenalty = false;
+rating.CreatedOn = DateTime.Now;
+
+Если пользователь голосует за свою работу:
+
+rating.IsCounted = false;
+
+Если голосует за чужую работу:
+
+rating.IsCounted = true;
+
+Так авторство не раскрывается: голос принять можно, но в итог он не попадёт.

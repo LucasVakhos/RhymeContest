@@ -1,0 +1,116 @@
+@page "/trending"
+@using Microsoft.EntityFrameworkCore
+@using BO = RhymeContest.Module.BusinessObjects
+@using Pub = RhymeContest.Module.BusinessObjects.Publishing
+@using Game = RhymeContest.Module.BusinessObjects.Gamification
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Популярное</PageTitle>
+
+<div class="rc-page">
+    <header class="rc-hero">
+        <div>
+            <h1>Популярное</h1>
+            <p>Стихи дня, недели и месяца. Считаем лайки, комментарии, просмотры и редакционные подборки.</p>
+        </div>
+        <a class="rc-button" href="/hall-of-fame">Зал славы</a>
+    </header>
+
+    <section class="rc-section">
+        <h2>Редакционный выбор</h2>
+        @if (!Featured.Any())
+        {
+            <div class="rc-empty">Редакционных подборок пока нет.</div>
+        }
+        else
+        {
+            <div class="rc-entry-grid">
+                @foreach (var item in Featured)
+                {
+                    <article class="rc-entry-card rc-poem-card rc-featured-card">
+                        <div class="rc-kicker">@item.Kind</div>
+                        <h3><a href="/poem/@item.Poem?.ID">@(item.Title != "" ? item.Title : item.Poem?.Title)</a></h3>
+                        <div class="rc-muted-inline">@(item.Poem?.Author?.PublicPoetName ?? "Автор не указан")</div>
+                        <p class="rc-poem-preview">@item.Poem?.PreviewText</p>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="rc-section">
+        <h2>За последние 7 дней</h2>
+        <div class="rc-entry-grid">
+            @foreach (var poem in WeekPoems)
+            {
+                <article class="rc-entry-card rc-poem-card">
+                    <h3><a href="/poem/@poem.ID">@poem.Title</a></h3>
+                    <div class="rc-muted-inline">@(poem.Author?.PublicPoetName ?? "Автор не указан")</div>
+                    <p class="rc-poem-preview">@poem.PreviewText</p>
+                    <div class="rc-card-footer">
+                        <span>❤ @poem.LikesCount</span>
+                        <span>Комментарии: @poem.CommentsCount</span>
+                        <span>Просмотры: @poem.ViewsCount</span>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+
+    <section class="rc-section">
+        <h2>За месяц</h2>
+        <div class="rc-entry-grid">
+            @foreach (var poem in MonthPoems)
+            {
+                <article class="rc-entry-card rc-poem-card">
+                    <h3><a href="/poem/@poem.ID">@poem.Title</a></h3>
+                    <div class="rc-muted-inline">@(poem.Author?.PublicPoetName ?? "Автор не указан")</div>
+                    <p class="rc-poem-preview">@poem.PreviewText</p>
+                    <div class="rc-card-footer">
+                        <span>❤ @poem.LikesCount</span>
+                        <span>Комментарии: @poem.CommentsCount</span>
+                        <span>Просмотры: @poem.ViewsCount</span>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    private List<Game.FeaturedPoem> Featured = new();
+    private List<Pub.Poem> WeekPoems = new();
+    private List<Pub.Poem> MonthPoems = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var now = DateTime.UtcNow;
+        var weekStart = now.AddDays(-7);
+        var monthStart = now.AddDays(-30);
+
+        Featured = await DbContext.FeaturedPoems
+            .Include(item => item.Poem).ThenInclude(poem => poem.Author)
+            .Where(item => item.IsActive && (item.EndsOn == null || item.EndsOn >= now))
+            .OrderByDescending(item => item.StartsOn)
+            .Take(9)
+            .ToListAsync();
+
+        WeekPoems = await LoadTrendingAsync(weekStart, 12);
+        MonthPoems = await LoadTrendingAsync(monthStart, 12);
+    }
+
+    private async Task<List<Pub.Poem>> LoadTrendingAsync(DateTime from, int take)
+    {
+        var poems = await DbContext.Poems
+            .Include(poem => poem.Author)
+            .Include(poem => poem.Likes)
+            .Include(poem => poem.Comments)
+            .Where(poem => poem.Status == Pub.PoemPublicationStatus.Published && poem.PublishedOn >= from)
+            .ToListAsync();
+
+        return poems
+            .OrderByDescending(poem => poem.LikesCount * 5 + poem.CommentsCount * 2 + poem.ViewsCount)
+            .Take(take)
+            .ToList();
+    }
+}

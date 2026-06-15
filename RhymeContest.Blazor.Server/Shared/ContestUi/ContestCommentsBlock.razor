@@ -1,0 +1,48 @@
+@using RhymeContest.Module.BusinessObjects
+@using RhymeContest.Module.BusinessObjects.Social
+@using BO = RhymeContest.Module.BusinessObjects
+
+@if (Entry == null)
+{
+    <div class="scc-muted">Комментарии недоступны.</div>
+}
+else if (!CanShowComments)
+{
+    <div class="scc-muted">Комментарии откроются после раскрытия авторов.</div>
+}
+else if (!VisibleComments.Any())
+{
+    <div class="scc-muted">Комментариев пока нет.</div>
+}
+else
+{
+    <div class="scc-comments">
+        @foreach (var comment in VisibleComments)
+        {
+            <article class="scc-comment @(comment.IsModeratorComment ? "scc-comment-mod" : null)">
+                <div class="scc-comment-head">
+                    <strong>@comment.PublicAuthorName</strong>
+                    <span>@comment.CreatedOn.ToString("dd.MM.yyyy HH:mm")</span>
+                    @if (comment.IsModeratorComment)
+                    {
+                        <span class="scc-pill">модератор</span>
+                    }
+                </div>
+                <div class="scc-comment-text">@comment.Text</div>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public ContestEntry? Entry { get; set; }
+
+    private bool CanShowComments => Entry?.Contest?.IsRevealed == true
+        || Entry?.Contest?.Status == BO.ContestStatus.Revealed
+        || Entry?.Contest?.Status == BO.ContestStatus.Archived;
+
+    private IEnumerable<ContestComment> VisibleComments => (Entry?.Comments ?? Array.Empty<ContestComment>())
+        .Where(comment => !comment.IsHidden)
+        .OrderBy(comment => comment.CreatedOn);
+}

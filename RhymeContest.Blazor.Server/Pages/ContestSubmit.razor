@@ -1,0 +1,225 @@
+﻿@page "/contest/{ContestId:int}/submit"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using RhymeContest.Module.BusinessObjects
+@using RhymeContest.Module.BusinessObjects.Lifecycle
+@using BO = RhymeContest.Module.BusinessObjects
+@inject BO.RhymeContestDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject Microsoft.AspNetCore.Components.NavigationManager Navigation
+
+<PageTitle>Подать стих на конкурс</PageTitle>
+
+<div class="scc-page scc-contest-shell">
+    @if (isLoading)
+    {
+        <div class="scc-note scc-note-muted">Загружаем сцену конкурса...</div>
+    }
+    else if (contest == null)
+    {
+        <section class="scc-contest-card">
+            <h1 class="scc-contest-title">Конкурс не найден</h1>
+            <p class="scc-contest-subtitle">Ссылка устарела или конкурс ещё не открыт.</p>
+            <a class="scc-button" href="/contests">К конкурсам</a>
+        </section>
+    }
+    else if (!isAuthenticated)
+    {
+        <section class="scc-contest-card">
+            <h1 class="scc-contest-title">Подача стиха</h1>
+            <p class="scc-contest-subtitle">Чтобы подать стих прямо в текущий конкурс, нужно войти на сайт.</p>
+            <a class="scc-button" href="/LoginPage">Войти</a>
+        </section>
+    }
+    else
+    {
+        <section class="scc-stage">
+            <div class="scc-stage-curtain-left"></div>
+            <div class="scc-stage-curtain-right"></div>
+            <div class="scc-stage-content">
+                <div class="scc-kicker">Подача работы</div>
+                <h1 class="scc-contest-title">@contest.Title</h1>
+                <p class="scc-contest-subtitle">Стих попадает на модерацию. После допуска автор видит номер работы, но остальные не видят автора до раскрытия.</p>
+            </div>
+        </section>
+
+        @if (myEntry != null)
+        {
+            <section class="scc-submission-status scc-submission-status-@myEntry.ModerationStatus.ToString().ToLowerInvariant()">
+                @if (myEntry.ModerationStatus == ContestEntryModerationStatus.Pending)
+                {
+                    <h2>Стих на модерации</h2>
+                    <p>Ваша работа принята системой и ожидает решения модератора.</p>
+                    <div class="scc-submission-ticket">Номер будет выдан после допуска.</div>
+                }
+                else if (myEntry.ModerationStatus == ContestEntryModerationStatus.Approved)
+                {
+                    <h2>Стих принят</h2>
+                    <p>Ваша работа допущена к конкурсу.</p>
+                    <div class="scc-submission-number">№ @myEntry.PublicNumber</div>
+                }
+                else if (myEntry.ModerationStatus == ContestEntryModerationStatus.Rejected)
+                {
+                    <h2>Стих отклонён</h2>
+                    <p>Мотивировка модератора:</p>
+                    <div class="scc-refusal-reason">@(string.IsNullOrWhiteSpace(myEntry.ModerationComment) ? "Причина не указана. Обратитесь к модератору конкурса." : myEntry.ModerationComment)</div>
+                }
+            </section>
+        }
+
+        @if (CanSubmitNewEntry)
+        {
+            <EditForm Model="form" OnValidSubmit="SubmitAsync" class="scc-submit-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="scc-form-grid">
+                    <label class="scc-field">
+                        <span>Тема конкурса</span>
+                        <InputSelect class="scc-input" @bind-Value="form.TopicId">
+                            <option value="0">Выберите тему</option>
+                            @foreach (var topic in topics)
+                            {
+                                <option value="@topic.ID">@topic.Number. @topic.Text</option>
+                            }
+                        </InputSelect>
+                    </label>
+
+                    <label class="scc-field">
+                        <span>Название стиха</span>
+                        <InputText class="scc-input" @bind-Value="form.PoemTitle" />
+                    </label>
+                </div>
+
+                <label class="scc-field">
+                    <span>Текст стиха</span>
+                    <InputTextArea class="scc-textarea" @bind-Value="form.PoemText" />
+                </label>
+
+                @if (!string.IsNullOrWhiteSpace(errorMessage))
+                {
+                    <div class="scc-note scc-note-danger">@errorMessage</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(successMessage))
+                {
+                    <div class="scc-note scc-note-success">@successMessage</div>
+                }
+
+                <div class="scc-form-actions">
+                    <button class="scc-button" type="submit">Подать стих на модерацию</button>
+                    <a class="scc-button scc-button-ghost" href="/contest/@contest.ID">Вернуться к конкурсу</a>
+                </div>
+            </EditForm>
+        }
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int ContestId { get; set; }
+
+    private BO.Contest? contest;
+    private ApplicationUser? currentUser;
+    private ContestEntry? myEntry;
+    private List<ContestTopic> topics = new();
+    private SubmissionForm form = new();
+    private bool isLoading = true;
+    private bool isAuthenticated;
+    private string? errorMessage;
+    private string? successMessage;
+
+    private bool CanSubmitNewEntry => contest?.Status == BO.ContestStatus.AcceptingEntries
+        && (myEntry == null || myEntry.ModerationStatus == ContestEntryModerationStatus.Rejected);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        successMessage = null;
+
+        var auth = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        isAuthenticated = auth.User.Identity?.IsAuthenticated == true;
+        var userName = auth.User.Identity?.Name;
+
+        contest = await DbContext.Contests
+            .Include(c => c.Topics)
+            .Include(c => c.Entries).ThenInclude(e => e.Author)
+            .FirstOrDefaultAsync(c => c.ID == ContestId);
+
+        topics = contest?.Topics.OrderBy(t => t.Number).ThenBy(t => t.Text).ToList() ?? new();
+
+        if (isAuthenticated && !string.IsNullOrWhiteSpace(userName))
+        {
+            currentUser = await DbContext.Users.FirstOrDefaultAsync(u => u.UserName == userName);
+            if (contest != null && currentUser != null)
+            {
+                myEntry = contest.Entries
+                    .Where(e => e.Author != null && e.Author.ID == currentUser.ID)
+                    .OrderByDescending(e => e.ID)
+                    .FirstOrDefault();
+            }
+        }
+
+        isLoading = false;
+    }
+
+    private async Task SubmitAsync()
+    {
+        errorMessage = null;
+        successMessage = null;
+
+        if (contest == null || currentUser == null)
+        {
+            errorMessage = "Не удалось определить конкурс или пользователя.";
+            return;
+        }
+
+        if (contest.Status != BO.ContestStatus.AcceptingEntries)
+        {
+            errorMessage = "Приём работ в этом конкурсе сейчас закрыт.";
+            return;
+        }
+
+        var topic = topics.FirstOrDefault(t => t.ID == form.TopicId);
+        if (topic == null)
+        {
+            errorMessage = "Выберите тему конкурса.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(form.PoemTitle) || string.IsNullOrWhiteSpace(form.PoemText))
+        {
+            errorMessage = "Укажите название и текст стиха.";
+            return;
+        }
+
+        var entry = new ContestEntry
+        {
+            Contest = contest,
+            Topic = topic,
+            TopicName = topic.Text,
+            Author = currentUser,
+            PoemTitle = form.PoemTitle.Trim(),
+            PoemText = form.PoemText.Trim(),
+            ModerationStatus = ContestEntryModerationStatus.Pending,
+            EntryNumber = 0,
+            OutOfContest = false,
+            IsClosed = false
+        };
+
+        DbContext.ContestEntries.Add(entry);
+        await DbContext.SaveChangesAsync();
+
+        myEntry = entry;
+        form = new SubmissionForm();
+        successMessage = "Стих отправлен на модерацию. После решения модератора вы увидите статус здесь.";
+    }
+
+    private sealed class SubmissionForm
+    {
+        public int TopicId { get; set; }
+        public string PoemTitle { get; set; } = string.Empty;
+        public string PoemText { get; set; } = string.Empty;
+    }
+}

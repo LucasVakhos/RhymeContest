@@ -1,0 +1,134 @@
+@page "/author/{AuthorId:guid}"
+@using Microsoft.EntityFrameworkCore
+@using BO = RhymeContest.Module.BusinessObjects
+@using Pub = RhymeContest.Module.BusinessObjects.Publishing
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>@(Author?.PublicPoetName ?? "Автор")</PageTitle>
+
+@if (Author == null)
+{
+    <div class="rc-page">
+        <h1>Автор не найден</h1>
+        <a class="rc-button" href="/poets">К поэтам</a>
+    </div>
+}
+else
+{
+    <div class="rc-page">
+        <header class="rc-hero">
+            <div>
+                <div class="rc-kicker">Личная страница автора</div>
+                <h1>@Author.PublicPoetName</h1>
+                <p>@(Author.Nickname ?? Author.UserName)</p>
+                <div class="rc-hero-meta">
+                    <span>Репутация: @Author.ReputationScore</span>
+                    <span>Стихов: @Author.PublishedPoemsCount</span>
+                    <span>Подписчиков: @Author.FollowersCount</span>
+                    <span>Побед: @Author.ContestWinsCount</span>
+                </div>
+            </div>
+            <a class="rc-button" href="/poets">Все поэты</a>
+        </header>
+
+        <section class="rc-section">
+            <h2>Стихи</h2>
+            @if (!PublishedPoems.Any())
+            {
+                <div class="rc-empty">Опубликованных стихов пока нет.</div>
+            }
+            else
+            {
+                <div class="rc-entry-list">
+                    @foreach (var poem in PublishedPoems)
+                    {
+                        <article class="rc-entry-card">
+                            <h3><a href="/poem/@poem.ID">@poem.Title</a></h3>
+                            <p class="rc-poem-preview">@poem.PreviewText</p>
+                            <div class="rc-card-footer">
+                                <span>❤ @poem.LikesCount</span>
+                                <span>Комментарии: @poem.CommentsCount</span>
+                                <span>@poem.PublishedOn?.ToString("dd.MM.yyyy")</span>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="rc-section">
+            <h2>Конкурсы и медали</h2>
+            <div class="rc-poet-stats rc-wide-stats">
+                <span>Конкурсных работ: <strong>@Author.ContestEntriesCount</strong></span>
+                <span>Побед: <strong>@Author.ContestWinsCount</strong></span>
+                <span>Призовых мест: <strong>@Author.PrizePlacesCount</strong></span>
+                <span>Оценок поставлено: <strong>@Author.RatingsGivenCount</strong></span>
+            </div>
+            <div class="rc-medal-row">
+                @foreach (var medal in Author.PoetMedals.OrderByDescending(m => m.AwardedOn))
+                {
+                    <span class="rc-medal">@medal.PublicCaption</span>
+                }
+            </div>
+        </section>
+
+        <section class="rc-section">
+            <h2>Сборники</h2>
+            @if (!Collections.Any())
+            {
+                <div class="rc-empty">Публичных сборников пока нет.</div>
+            }
+            else
+            {
+                <div class="rc-collection-grid">
+                    @foreach (var collection in Collections)
+                    {
+                        <div class="rc-collection-card">
+                            <h3>@collection.Title</h3>
+                            <p>@collection.Description</p>
+                            <span>@collection.Items.Count стихов</span>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid AuthorId { get; set; }
+
+    private BO.ApplicationUser? Author;
+    private List<Pub.Poem> PublishedPoems = new();
+    private List<Pub.PoemCollection> Collections = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Author = await DbContext.Users
+            .Include(user => user.Poems).ThenInclude(poem => poem.Likes)
+            .Include(user => user.Poems).ThenInclude(poem => poem.Comments)
+            .Include(user => user.ContestEntries)
+            .Include(user => user.ContestComments)
+            .Include(user => user.Ratings)
+            .Include(user => user.Followers)
+            .Include(user => user.PoetMedals)
+            .FirstOrDefaultAsync(user => user.ID == AuthorId);
+
+        if (Author != null)
+        {
+            PublishedPoems = Author.Poems
+                .Where(poem => poem.Status == Pub.PoemPublicationStatus.Published)
+                .OrderByDescending(poem => poem.PublishedOn ?? poem.CreatedOn)
+                .ToList();
+
+            Collections = await DbContext.PoemCollections
+                .Include(collection => collection.Items)
+                .Where(collection => collection.Owner != null
+                    && collection.Owner.ID == Author.ID
+                    && collection.Visibility == Pub.PoemCollectionVisibility.Public)
+                .OrderByDescending(collection => collection.CreatedOn)
+                .ToListAsync();
+        }
+    }
+}

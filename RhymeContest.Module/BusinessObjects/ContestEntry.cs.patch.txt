@@ -1,0 +1,17 @@
+В ContestEntry.cs НЕ показывать Author напрямую в публичных ListView/DetailView.
+
+Рекомендация:
+
+[VisibleInListView(false)]
+[VisibleInDetailView(false)]
+[VisibleInLookupListView(false)]
+public virtual ApplicationUser? Author { get; set; }
+
+Для публичного UI использовать ContestPublicProjectionService,
+а не прямой binding на Author.DisplayName.
+
+После полного окончания конкурса можно показать:
+    AuthorDisplayName
+
+До окончания:
+    "Инкогнито"

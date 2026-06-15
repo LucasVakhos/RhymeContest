@@ -1,0 +1,90 @@
+@page "/poem/{PoemId:guid}"
+@using Microsoft.EntityFrameworkCore
+@using BO = RhymeContest.Module.BusinessObjects
+@using Pub = RhymeContest.Module.BusinessObjects.Publishing
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>@(CurrentPoem?.Title ?? "Стих")</PageTitle>
+
+@if (CurrentPoem == null)
+{
+    <div class="rc-page">
+        <h1>Стих не найден</h1>
+        <a class="rc-button" href="/poems">К стихам</a>
+    </div>
+}
+else
+{
+    <div class="rc-page">
+        <article class="rc-section rc-poem-detail">
+            <div class="rc-kicker">@CurrentPoem.PublishedOn?.ToString("dd.MM.yyyy")</div>
+            <h1>@CurrentPoem.Title</h1>
+            <div class="rc-hero-meta">
+                <a href="/author/@CurrentPoem.Author?.ID">@CurrentPoem.PublicAuthorName</a>
+                <span>❤ @CurrentPoem.LikesCount</span>
+                <span>Комментарии: @CurrentPoem.CommentsCount</span>
+                <span>Просмотры: @CurrentPoem.ViewsCount</span>
+            </div>
+            <pre class="rc-poem-text">@CurrentPoem.Text</pre>
+            <div class="rc-tag-row">
+                @foreach (var tag in CurrentPoem.Tags.Select(t => t.Tag).Where(t => t != null))
+                {
+                    <span class="rc-tag">@tag!.Name</span>
+                }
+            </div>
+        </article>
+
+        <section class="rc-section">
+            <h2>Комментарии</h2>
+            @if (!CurrentPoem.Comments.Any(c => !c.IsHidden && c.ParentComment == null))
+            {
+                <div class="rc-empty">Комментариев пока нет.</div>
+            }
+            else
+            {
+                <div class="rc-comment-list">
+                    @foreach (var comment in CurrentPoem.Comments.Where(c => !c.IsHidden && c.ParentComment == null).OrderBy(c => c.CreatedOn))
+                    {
+                        <div class="rc-comment">
+                            <strong>@(comment.Author?.PublicPoetName ?? "Читатель")</strong>
+                            <span class="rc-muted-inline">@comment.CreatedOn.ToString("dd.MM.yyyy HH:mm")</span>
+                            <p>@comment.Text</p>
+                            @foreach (var reply in comment.Replies.Where(r => !r.IsHidden).OrderBy(r => r.CreatedOn))
+                            {
+                                <div class="rc-comment rc-comment-reply">
+                                    <strong>@(reply.Author?.PublicPoetName ?? "Читатель")</strong>
+                                    <span class="rc-muted-inline">@reply.CreatedOn.ToString("dd.MM.yyyy HH:mm")</span>
+                                    <p>@reply.Text</p>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid PoemId { get; set; }
+
+    private Pub.Poem? CurrentPoem;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        CurrentPoem = await DbContext.Poems
+            .Include(poem => poem.Author)
+            .Include(poem => poem.Likes)
+            .Include(poem => poem.Tags).ThenInclude(link => link.Tag)
+            .Include(poem => poem.Comments).ThenInclude(comment => comment.Author)
+            .Include(poem => poem.Comments).ThenInclude(comment => comment.Replies).ThenInclude(reply => reply.Author)
+            .FirstOrDefaultAsync(poem => poem.ID == PoemId && poem.Status == Pub.PoemPublicationStatus.Published);
+
+        if (CurrentPoem != null)
+        {
+            CurrentPoem.ViewsCount++;
+            await DbContext.SaveChangesAsync();
+        }
+    }
+}

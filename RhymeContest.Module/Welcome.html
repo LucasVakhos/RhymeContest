@@ -1,0 +1,190 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>RhymeContest</title>
+    <style>
+        body {
+            background: #fff;
+            color: #505050;
+            font: 12px 'Segoe UI', tahoma, arial, helvetica, sans-serif;
+            margin: 20px;
+            padding: 0;
+        }
+
+        #header {
+            background: #efefef;
+            padding: 0;
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: normal;
+            margin: 0;
+            padding: 0 30px;
+            line-height: 50px;
+        }
+
+        p {
+            font-size: 20px;
+            color: #fff;
+            background: #ff6a00;
+            padding: 0 30px;
+            line-height: 50px;
+        }
+
+        #main {
+            padding: 5px 15px;
+        }
+
+        .section {
+            width: 18%;
+            float: left;
+            min-width : 200px;
+            margin: 10px 0 0 15px;
+        }
+
+        .section h2 {
+            font-size: 13px;
+            text-transform: uppercase;
+            margin: 0;
+            border-bottom: 1px solid silver;
+            padding-bottom: 12px;
+            margin-bottom: 8px;
+        }
+
+        .section.first {
+            margin-left: 0;
+            margin-right : 14px;
+            width: 10%;
+            min-width : 330px;
+        }
+
+        .section.first h2 {
+            font-size: 14px;
+            text-transform: none;
+            margin-bottom: 2px;
+            border: none;
+        }
+
+        .section.first li {
+            border-top: 1px solid silver;
+            padding: 8px 0;
+        }
+
+        .section.last {
+            margin-right: 0;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            line-height: 18px;
+        }
+
+        li {
+            padding: 6px 0;
+        }
+
+        a {
+            color: #267cb2;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <p>RhymeContest - XAF приложение для управления рифмованными конкурсами</p>
+    </div>
+    <div id="main" style="width:100%">
+        <table style="width:100%">
+        <tr>
+        <td style="width:330px; vertical-align:top">
+        <div class="section first">
+            <h2>RhymeContest успешно сконфигурирован на основе XAF фреймворка.</h2>
+            <ul>
+                <li>The <b>RhymeContest.Module</b> проект сохраняет ваш код, не зависящий от платформы.
+                Его <b>Бизнес-объекты</b> папка содержит автоматически сгенерированную модель данных, заполненную объектами, требуемыми выбранным набором модулей. Добавьте свои пользовательские объекты в эту модель, и XAF автоматически создаст пользовательский интерфейс для создания, чтения, обновления и удаления этих объектов.</li>
+                <li>The <b>RhymeContest.Win</b> project - это стартап-проект для настольного приложения.</li>
+                <li>Чтобы указать базу данных, используемую вашим приложением, измените атрибут ConnectionString в файле конфигурации, расположенном в проекте запуска.</li>
+                <li>Чтобы войти в систему, введите <b>&quot;Администратор&quot;</b> имя пользователя с пустым паролем.</li>
+            </ul>
+        </div>
+        </td>
+        <td style="vertical-align:top">
+        <div class="section">
+            <h2>1. Модель проектных данных</h2>
+            <ul>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/402978/getting-started/in-depth-tutorial-blazor/business-model-design/business-model-design-with-ef-core/implement-custom-business-classes-and-reference-properties-ef-core">Реализация пользовательских бизнес-классов и справочных свойств (EF Core)</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/402972/concepts/business-model-design/business-model-design-with-entity-framework-core/use-the-entity-framework-core-data-model">Используйте базовую модель данных Entity Framework</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113525">Показать пассажира бизнес-класса</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113014">Типы данных, поддерживаемые встроенными редакторами</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/117395">Событие, связанное с изменением свойств в бизнес-классах</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113664">Разработка бизнес-модели</a></li>
+
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/402985/getting-started/in-depth-tutorial-blazor/business-model-design/business-model-design-with-ef-core/supply-initial-data-ef-core">Предоставьте исходные данные (ядро EF)</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112701">Аннотации к данным в модели данных</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113583">Динамическая настройка метаданных бизнес-класса</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/116516">Непостоянные объекты</a></li>
+            </ul>
+        </div>
+        <div class="section">
+            <h2>2. Настройка структуры пользовательского интерфейса</h2>
+            <ul>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112569">Компоненты прикладного решения</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113445">Персонализация приложений</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112579">Модель пользовательского интерфейса приложения</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112607">Обзор элементов пользовательского интерфейса</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112748">Настройка пользовательского интерфейса</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112843">Особенности во время разработки</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113298">Localization</a></li>
+            </ul>
+        </div>
+        <div class="section" style="min-width : 220px">
+            <h2>3. Внедрите пользовательское поведение</h2>
+            <ul>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113708">Манипулирование данными и бизнес-логика</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112623">Контроллеры и действия</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112803">Способы отображения вида</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112740">Расширение функциональных возможностей</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/120092">Доступ к элементам пользовательского интерфейса и их элементам управления</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113610">Использование пользовательского элемента управления, который не интегрирован по умолчанию</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112572">Отладка и обработка ошибок</a></li>
+            </ul>
+        </div>
+        <div class="section">
+            <h2>4. Тестирование и внедрение</h2>
+            <ul>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112572">Модульное и функциональное тестирование</a></li>
+                <li><a href="https://www.devexpress.com/kb=T148978">Измерять и повышать производительность</a></li>
+                <li><a href="https://nuget.devexpress.com">Оптимизируйте процессы CI/CD с помощью NuGet</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113033">Перераспределение и развертывание</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113231">Руководство по развертыванию</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113238">Устранение неполадок при развертывании</a></li>
+            </ul>
+        </div>
+        <div class="section">
+            <h2>5. Получайте поддержку и учитесь</h2>
+            <ul>
+                <li><a href="https://www.devexpress.com/sc">Выполните поиск в базе данных, примерах и запросах в службу поддержки</a></li>
+                <li><a href="https://www.devexpress.com/go/XAF_Community_Consulting_Training.aspx">Сообщество XAF, консультации и обучение</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/113054">Часто задаваемые вопросы (FAQ)</a></li>
+                <li><a href="https://docs.devexpress.com/eXpressAppFramework/112682/">Справка по Задачам по Категориям</a></li>
+                <li><a href="https://community.devexpress.com/blogs/xaf/">Блог разработчиков</a></li>
+                <li><a href="https://www.devexpress.com/go/XAF_Roadmap.aspx">Roadmap</a></li>
+            </ul>
+        </div>
+        </td>
+        </tr>
+        </table>
+    </div>
+    <div id="footer">
+        <ul><li>Если у вас есть вопросы или вам нужна помощь, наш <a href="https://supportcenter.devexpress.com/ticket/list/">лучшая в своем классе служба поддержки</a> готов помочь вам.</li></ul>
+    </div>
+</body>
+</html>

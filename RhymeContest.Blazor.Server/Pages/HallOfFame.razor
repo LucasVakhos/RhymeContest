@@ -1,0 +1,130 @@
+@page "/hall-of-fame"
+@using Microsoft.EntityFrameworkCore
+@using BO = RhymeContest.Module.BusinessObjects
+@using Pub = RhymeContest.Module.BusinessObjects.Publishing
+@using Game = RhymeContest.Module.BusinessObjects.Gamification
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Зал славы</PageTitle>
+
+<div class="rc-page">
+    <header class="rc-hero">
+        <div>
+            <h1>Зал славы</h1>
+            <p>Лучшие авторы, стихи и победители по общей активности, репутации и наградам.</p>
+        </div>
+        <a class="rc-button" href="/trending">Популярное</a>
+    </header>
+
+    <section class="rc-section">
+        <h2>Топ авторов</h2>
+        @if (TopPoets == null)
+        {
+            <div class="rc-muted">Загрузка...</div>
+        }
+        else if (!TopPoets.Any())
+        {
+            <div class="rc-empty">Авторов пока нет.</div>
+        }
+        else
+        {
+            <div class="rc-poet-grid">
+                @foreach (var poet in TopPoets)
+                {
+                    <a class="rc-poet-card" href="/author/@poet.ID">
+                        <div class="rc-poet-card-head">
+                            <div>
+                                <h3>@poet.PublicPoetName</h3>
+                                <div class="rc-muted-inline">@poet.Level • @poet.Xp XP</div>
+                            </div>
+                            <div class="rc-reputation">@poet.ReputationScore</div>
+                        </div>
+                        <div class="rc-poet-stats">
+                            <span>Побед: <strong>@poet.ContestWinsCount</strong></span>
+                            <span>Стихов: <strong>@poet.PublishedPoemsCount</strong></span>
+                            <span>Серия: <strong>@poet.BestStreak</strong></span>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="rc-section">
+        <h2>Лучшие стихи</h2>
+        <div class="rc-entry-grid">
+            @foreach (var poem in TopPoems)
+            {
+                <article class="rc-entry-card rc-poem-card">
+                    <h3><a href="/poem/@poem.ID">@poem.Title</a></h3>
+                    <div class="rc-muted-inline">@(poem.Author?.PublicPoetName ?? "Автор не указан")</div>
+                    <p class="rc-poem-preview">@poem.PreviewText</p>
+                    <div class="rc-card-footer">
+                        <span>❤ @poem.LikesCount</span>
+                        <span>Комментарии: @poem.CommentsCount</span>
+                        <span>Просмотры: @poem.ViewsCount</span>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+
+    <section class="rc-section">
+        <h2>Последние значки</h2>
+        <div class="rc-medal-grid">
+            @foreach (var award in RecentBadges)
+            {
+                <div class="rc-medal-card">
+                    <h3>@award.PublicCaption</h3>
+                    <div class="rc-muted-inline">@(award.User?.PublicPoetName ?? "Поэт") • @award.AwardedOn.ToString("dd.MM.yyyy")</div>
+                    @if (!string.IsNullOrWhiteSpace(award.Reason))
+                    {
+                        <p>@award.Reason</p>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    private List<BO.ApplicationUser>? TopPoets;
+    private List<Pub.Poem> TopPoems = new();
+    private List<Game.PoetBadgeAward> RecentBadges = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        TopPoets = await DbContext.Users
+            .Include(user => user.ContestEntries)
+            .Include(user => user.Poems)
+            .Include(user => user.ContestComments)
+            .Include(user => user.PoemComments)
+            .Where(user => user.IsPoet || user.Poems.Any() || user.ContestEntries.Any())
+            .ToListAsync();
+
+        TopPoets = TopPoets
+            .OrderByDescending(user => user.ReputationScore + user.Xp)
+            .ThenBy(user => user.PublicPoetName)
+            .Take(12)
+            .ToList();
+
+        TopPoems = await DbContext.Poems
+            .Include(poem => poem.Author)
+            .Include(poem => poem.Likes)
+            .Include(poem => poem.Comments)
+            .Where(poem => poem.Status == Pub.PoemPublicationStatus.Published)
+            .ToListAsync();
+
+        TopPoems = TopPoems
+            .OrderByDescending(poem => poem.LikesCount * 5 + poem.CommentsCount * 2 + poem.ViewsCount)
+            .Take(12)
+            .ToList();
+
+        RecentBadges = await DbContext.PoetBadgeAwards
+            .Include(award => award.User)
+            .Include(award => award.Badge)
+            .OrderByDescending(award => award.AwardedOn)
+            .Take(12)
+            .ToListAsync();
+    }
+}

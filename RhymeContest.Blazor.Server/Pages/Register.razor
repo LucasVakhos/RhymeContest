@@ -1,0 +1,52 @@
+@page "/register"
+@using DevExpress.Blazor
+@inject NavigationManager Navigation
+
+<div class="logon-main-container">
+    <div class="logon-main card">
+        <div role="heading" aria-level="1" class="card-header text-center">Регистрация</div>
+        <div class="card-body">
+            <div class="logon-viewsite">
+                <div class="detail-view-content">
+                    <DxFormLayout CaptionPosition="CaptionPosition.Vertical" SizeMode="SizeMode.Medium">
+                        <DxFormLayoutItem ColSpanMd="12">
+                            <label class="xaf-static-text white-space-pre-line">Введите логин пользователя и пароль</label>
+                        </DxFormLayoutItem>
+
+                        <DxFormLayoutItem Caption="Логин пользователя" ColSpanMd="12">
+                            <DxTextBox @bind-Text="Login" NullText="телефон или е-мэйл" />
+                        </DxFormLayoutItem>
+
+                        <DxFormLayoutItem Caption="Пароль" ColSpanMd="12">
+                            <DxTextBox @bind-Text="Password" Password="true" />
+                        </DxFormLayoutItem>
+
+                        <DxFormLayoutItem Caption="Подтвердить пароль" ColSpanMd="12">
+                            <DxTextBox @bind-Text="ConfirmPassword" Password="true" />
+                        </DxFormLayoutItem>
+                    </DxFormLayout>
+                </div>
+            </div>
+
+            <div class="logon-toolbar rc-register-toolbar">
+                <DxButton Text="Зарегистрироваться через OK"
+                          RenderStyle="ButtonRenderStyle.Primary"
+                          NavigateUrl="/auth/ok/login" />
+
+                <DxButton Text="Назад"
+                          RenderStyle="ButtonRenderStyle.Secondary"
+                          Click="GoBack" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string? Login { get; set; }
+    private string? Password { get; set; }
+    private string? ConfirmPassword { get; set; }
+
+    private void GoBack() {
+        Navigation.NavigateTo("/");
+    }
+}

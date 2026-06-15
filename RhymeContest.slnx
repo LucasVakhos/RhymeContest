@@ -1,0 +1,16 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="EasyTest" />
+    <BuildType Name="Release" />
+  </Configurations>
+  <Project Path="RhymeContest.Blazor.Server/RhymeContest.Blazor.Server.csproj" />
+  <Project Path="RhymeContest.Importer/RhymeContest.Importer.csproj">
+    <BuildType Solution="EasyTest|*" Project="Release" />
+  </Project>
+  <Project Path="RhymeContest.Module/RhymeContest.Module.csproj" />
+  <Project Path="RhymeContest.Tests/RhymeContest.Tests.csproj">
+    <BuildType Solution="EasyTest|*" Project="Debug" />
+  </Project>
+  <Project Path="RhymeContest.Win/RhymeContest.Win.csproj" />
+</Solution>

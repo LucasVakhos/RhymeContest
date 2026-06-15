@@ -1,0 +1,44 @@
+В DbContext добавь using:
+
+using RhymeContest.Module.BusinessObjects.Reveal;
+
+Добавь DbSet:
+
+public DbSet<ContestRevealSnapshot> ContestRevealSnapshots { get; set; }
+public DbSet<ContestRevealEntrySnapshot> ContestRevealEntrySnapshots { get; set; }
+
+В OnModelCreating добавь:
+
+modelBuilder.Entity<ContestRevealSnapshot>(entity =>
+{
+    entity.HasKey(x => x.ID);
+
+    entity.HasOne(x => x.Contest)
+        .WithMany(x => x.RevealSnapshots);
+
+    entity.Property(x => x.State)
+        .HasConversion<string>();
+
+    entity.Property(x => x.Comment)
+        .HasMaxLength(1024);
+});
+
+modelBuilder.Entity<ContestRevealEntrySnapshot>(entity =>
+{
+    entity.HasKey(x => x.ID);
+
+    entity.HasOne(x => x.Snapshot)
+        .WithMany(x => x.Entries);
+
+    entity.HasOne(x => x.Contest);
+
+    entity.HasOne(x => x.Entry);
+
+    entity.HasOne(x => x.Author);
+
+    entity.Property(x => x.AuthorDisplayNameSnapshot)
+        .HasMaxLength(256);
+
+    entity.Property(x => x.EntryTitleSnapshot)
+        .HasMaxLength(512);
+});

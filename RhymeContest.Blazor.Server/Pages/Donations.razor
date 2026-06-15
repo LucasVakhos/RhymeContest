@@ -1,0 +1,59 @@
+@page "/donations"
+@using Microsoft.EntityFrameworkCore
+@using BO = RhymeContest.Module.BusinessObjects
+@using MON = RhymeContest.Module.BusinessObjects.Monetization
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Поддержка авторов</PageTitle>
+
+<div class="rc-page">
+    <header class="rc-hero">
+        <div>
+            <h1>Поддержка авторов</h1>
+            <p>Последние донаты и патронские подписки.</p>
+        </div>
+        <a class="rc-button" href="/premium">Premium</a>
+    </header>
+
+    <section class="rc-section">
+        @if (DonationItems == null)
+        {
+            <div class="rc-muted">Загрузка...</div>
+        }
+        else if (!DonationItems.Any())
+        {
+            <div class="rc-empty">Пока нет донатов.</div>
+        }
+        else
+        {
+            <div class="rc-list">
+                @foreach (var donation in DonationItems)
+                {
+                    <article class="rc-card">
+                        <h3>@donation.DisplayText</h3>
+                        <div class="rc-muted-inline">@donation.CreatedOn.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                        @if (!string.IsNullOrWhiteSpace(donation.Message))
+                        {
+                            <p>@donation.Message</p>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private List<MON.PoetDonation>? DonationItems;
+
+    protected override async Task OnInitializedAsync()
+    {
+        DonationItems = await DbContext.PoetDonations
+            .Include(x => x.FromUser)
+            .Include(x => x.ToAuthor)
+            .Where(x => !x.IsHidden)
+            .OrderByDescending(x => x.CreatedOn)
+            .Take(50)
+            .ToListAsync();
+    }
+}

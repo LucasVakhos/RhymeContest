@@ -1,0 +1,126 @@
+@page "/poems"
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Data.SqlClient
+@using BO = RhymeContest.Module.BusinessObjects
+@using Pub = RhymeContest.Module.BusinessObjects.Publishing
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Стихи</PageTitle>
+
+<div class="rc-page">
+    <header class="rc-hero">
+        <div>
+            <h1>Стихи</h1>
+            <p>Новые публикации вне конкурсов: личные страницы, теги, лайки, комментарии и сборники.</p>
+        </div>
+        <a class="rc-button" href="/poetry-feed">Лента</a>
+    </header>
+
+    <section class="rc-section">
+        <div class="rc-filter-row">
+            <input class="rc-search" placeholder="Поиск по названию, тексту, автору или тегу" @bind="SearchText" @bind:event="oninput" />
+            <button class="rc-button" @onclick="LoadPoemsAsync">Найти</button>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(LoadError))
+        {
+            <div class="rc-empty">@LoadError</div>
+        }
+
+        @if (PoemsList == null)
+        {
+            <div class="rc-muted">Загрузка...</div>
+        }
+        else if (!PoemsList.Any())
+        {
+            <div class="rc-empty">Опубликованных стихов пока нет.</div>
+        }
+        else
+        {
+            <div class="rc-entry-list">
+                @foreach (var poem in PoemsList)
+                {
+                    <article class="rc-entry-card rc-poem-card">
+                        <div class="rc-entry-head">
+                            <div>
+                                <div class="rc-kicker">@poem.PublishedOn?.ToString("dd.MM.yyyy")</div>
+                                <h3><a href="/poem/@poem.ID">@poem.Title</a></h3>
+                                <div class="rc-muted-inline">@poem.PublicAuthorName</div>
+                            </div>
+                            <div class="rc-reputation">❤ @poem.LikesCount</div>
+                        </div>
+                        <p class="rc-poem-preview">@poem.PreviewText</p>
+                        <div class="rc-tag-row">
+                            @foreach (var tag in poem.Tags.Select(t => t.Tag).Where(t => t != null).Take(5))
+                            {
+                                <span class="rc-tag">@tag!.Name</span>
+                            }
+                        </div>
+                        <div class="rc-card-footer">
+                            <span>Комментарии: @poem.CommentsCount</span>
+                            <span>Просмотры: @poem.ViewsCount</span>
+                            <a href="/author/@poem.Author!.ID">Автор</a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private List<Pub.Poem>? PoemsList;
+    private string? SearchText;
+    private string? LoadError;
+
+    protected override Task OnInitializedAsync() => LoadPoemsAsync();
+
+    private async Task LoadPoemsAsync()
+    {
+        try
+        {
+            LoadError = null;
+
+            IQueryable<Pub.Poem> query = DbContext.Poems
+                .Include(poem => poem.Author)
+                .Include(poem => poem.Likes)
+                .Include(poem => poem.Comments)
+                .Include(poem => poem.Tags).ThenInclude(link => link.Tag)
+                .Where(poem => poem.Status == Pub.PoemPublicationStatus.Published);
+
+            if (!string.IsNullOrWhiteSpace(SearchText))
+            {
+                var text = SearchText.Trim();
+                query = query.Where(poem => poem.Title.Contains(text)
+                    || poem.Text.Contains(text)
+                    || (poem.Author != null && poem.Author.DisplayName.Contains(text))
+                    || poem.Tags.Any(link => link.Tag != null && link.Tag.Name.Contains(text)));
+            }
+
+            PoemsList = await query
+                .OrderByDescending(poem => poem.PublishedOn ?? poem.CreatedOn)
+                .Take(100)
+                .ToListAsync();
+        }
+        catch (Exception ex) when (IsMissingTableError(ex))
+        {
+            PoemsList = new();
+            LoadError = "База данных ещё не обновлена: отсутствует таблица стихов. Зайдите администратором или выполните обновление схемы БД.";
+        }
+    }
+
+    private static bool IsMissingTableError(Exception ex)
+    {
+        if (ex is SqlException sqlException && sqlException.Number == 208)
+        {
+            return true;
+        }
+
+        if (ex is AggregateException aggregateException)
+        {
+            return aggregateException.Flatten().InnerExceptions.Any(IsMissingTableError);
+        }
+
+        return ex.InnerException != null && IsMissingTableError(ex.InnerException);
+    }
+}

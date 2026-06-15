@@ -1,0 +1,139 @@
+@page "/contests"
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Data.SqlClient
+@using RhymeContest.Blazor.Server.Shared.ContestUi
+@using RhymeContest.Module.BusinessObjects
+@using BO = RhymeContest.Module.BusinessObjects
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Конкурсы</PageTitle>
+
+<div class="scc-page">
+    <header class="scc-hero">
+        <div>
+            <h1>Состязания поэтов</h1>
+            <p>Лента конкурсов: текущие, голосование, раскрытые итоги и архив.</p>
+        </div>
+        <a class="scc-button" href="/contest">Открыть ближайший конкурс</a>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(LoadError))
+    {
+        <section class="scc-section">
+            <div class="scc-empty">@LoadError</div>
+        </section>
+    }
+
+    <section class="scc-section">
+        <h2>Активные конкурсы</h2>
+        @if (ActiveContests == null)
+        {
+            <div class="scc-muted">Загрузка...</div>
+        }
+        else if (!ActiveContests.Any())
+        {
+            <div class="scc-empty">Активных конкурсов пока нет.</div>
+        }
+        else
+        {
+            <div class="scc-contest-grid">
+                @foreach (var contest in ActiveContests)
+                {
+                    <a class="scc-contest-card" href="/contest/@contest.ID">
+                        <div class="scc-contest-card-top">
+                            <h3>@contest.Title</h3>
+                            <ContestStatusBadge Status="contest.Status" />
+                        </div>
+                        <p>@contest.Description</p>
+                        <div class="scc-contest-meta">
+                            <span>Работ: @contest.Entries.Count</span>
+                            <span>Голосование: @(contest.VoteDate?.ToString("dd.MM.yyyy") ?? "—")</span>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="scc-section">
+        <h2>Итоги и архив</h2>
+        @if (FinishedContests == null)
+        {
+            <div class="scc-muted">Загрузка...</div>
+        }
+        else if (!FinishedContests.Any())
+        {
+            <div class="scc-empty">Завершённых конкурсов пока нет.</div>
+        }
+        else
+        {
+            <div class="scc-contest-grid">
+                @foreach (var contest in FinishedContests)
+                {
+                    <a class="scc-contest-card" href="/contest/@contest.ID">
+                        <div class="scc-contest-card-top">
+                            <h3>@contest.Title</h3>
+                            <ContestStatusBadge Status="contest.Status" />
+                        </div>
+                        <p>@contest.Description</p>
+                        <div class="scc-contest-meta">
+                            <span>Работ: @contest.Entries.Count</span>
+                            <span>Завершён: @(contest.EndDate?.ToString("dd.MM.yyyy") ?? "—")</span>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private List<BO.Contest>? ActiveContests;
+    private List<BO.Contest>? FinishedContests;
+    private string? LoadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            ActiveContests = await DbContext.Contests
+                .Include(c => c.Entries)
+                .Where(c => c.Status == BO.ContestStatus.AcceptingEntries
+                    || c.Status == BO.ContestStatus.Moderation
+                    || c.Status == BO.ContestStatus.Voting)
+                .OrderByDescending(c => c.StartDate)
+                .ThenBy(c => c.Title)
+                .ToListAsync();
+
+            FinishedContests = await DbContext.Contests
+                .Include(c => c.Entries)
+                .Where(c => c.Status == BO.ContestStatus.Closed
+                    || c.Status == BO.ContestStatus.Revealed
+                    || c.Status == BO.ContestStatus.Archived)
+                .OrderByDescending(c => c.EndDate)
+                .ThenBy(c => c.Title)
+                .ToListAsync();
+        }
+        catch (Exception ex) when (IsMissingTableError(ex))
+        {
+            ActiveContests = new();
+            FinishedContests = new();
+            LoadError = "База данных ещё не обновлена: отсутствует таблица конкурсов. Зайдите администратором или выполните обновление схемы БД.";
+        }
+    }
+
+    private static bool IsMissingTableError(Exception ex)
+    {
+        if (ex is SqlException sqlException && sqlException.Number == 208)
+        {
+            return true;
+        }
+
+        if (ex is AggregateException aggregateException)
+        {
+            return aggregateException.Flatten().InnerExceptions.Any(IsMissingTableError);
+        }
+
+        return ex.InnerException != null && IsMissingTableError(ex.InnerException);
+    }
+}

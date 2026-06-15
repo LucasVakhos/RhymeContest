@@ -1,0 +1,82 @@
+@page "/poets"
+@using Microsoft.EntityFrameworkCore
+@using BO = RhymeContest.Module.BusinessObjects
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Поэты</PageTitle>
+
+<div class="rc-page">
+    <header class="rc-hero">
+        <div>
+            <h1>Поэты</h1>
+            <p>Рейтинг участников, победы, призовые места, комментарии и медали.</p>
+        </div>
+        <a class="rc-button" href="/contests">К конкурсам</a>
+    </header>
+
+    <section class="rc-section">
+        @if (PoetsList == null)
+        {
+            <div class="rc-muted">Загрузка...</div>
+        }
+        else if (!PoetsList.Any())
+        {
+            <div class="rc-empty">Поэты пока не найдены.</div>
+        }
+        else
+        {
+            <div class="rc-poet-grid">
+                @foreach (var poet in PoetsList)
+                {
+                    <a class="rc-poet-card" href="/author/@poet.ID">
+                        <div class="rc-poet-card-head">
+                            <div>
+                                <h3>@poet.PublicPoetName</h3>
+                                @if (!string.IsNullOrWhiteSpace(poet.Nickname))
+                                {
+                                    <div class="rc-muted-inline">@poet.Nickname</div>
+                                }
+                            </div>
+                            <div class="rc-reputation">@poet.ReputationScore</div>
+                        </div>
+                        <div class="rc-poet-stats">
+                            <span>Работ: <strong>@poet.ContestEntriesCount</strong></span>
+                            <span>Побед: <strong>@poet.ContestWinsCount</strong></span>
+                            <span>Призов: <strong>@poet.PrizePlacesCount</strong></span>
+                            <span>Комментариев: <strong>@poet.CommentsCount</strong></span>
+                        </div>
+                        @if (poet.PoetMedals.Any())
+                        {
+                            <div class="rc-medal-row">
+                                @foreach (var medal in poet.PoetMedals.OrderByDescending(m => m.AwardedOn).Take(3))
+                                {
+                                    <span class="rc-medal">@medal.PublicCaption</span>
+                                }
+                            </div>
+                        }
+                    </a>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private List<BO.ApplicationUser>? PoetsList;
+
+    protected override async Task OnInitializedAsync()
+    {
+        PoetsList = await DbContext.Users
+            .Include(user => user.ContestEntries).ThenInclude(entry => entry.Contest)
+            .Include(user => user.ContestComments)
+            .Include(user => user.Ratings)
+            .Include(user => user.PoetMedals)
+            .Where(user => user.IsPoet || user.ContestEntries.Any())
+            .ToListAsync();
+
+        PoetsList = PoetsList
+            .OrderByDescending(user => user.ReputationScore)
+            .ThenBy(user => user.PublicPoetName)
+            .ToList();
+    }
+}

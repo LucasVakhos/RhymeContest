@@ -1,0 +1,52 @@
+@page "/daily-tasks"
+@using Microsoft.EntityFrameworkCore
+@using BO = RhymeContest.Module.BusinessObjects
+@using Game = RhymeContest.Module.BusinessObjects.Gamification
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Ежедневные задачи</PageTitle>
+
+<div class="rc-page">
+    <header class="rc-hero">
+        <div>
+            <h1>Ежедневные задачи</h1>
+            <p>Активность, серии дней и XP для поэтической экономики.</p>
+        </div>
+        <a class="rc-button" href="/poetry-feed">К ленте</a>
+    </header>
+
+    <section class="rc-section">
+        @if (!Tasks.Any())
+        {
+            <div class="rc-empty">Задачи пока не заведены.</div>
+        }
+        else
+        {
+            <div class="rc-task-grid">
+                @foreach (var task in Tasks)
+                {
+                    <div class="rc-task-card">
+                        <h3>@task.Title</h3>
+                        <p>@task.Description</p>
+                        <div class="rc-card-footer">
+                            <span>Цель: @task.TargetValue</span>
+                            <span>Награда: @task.XpReward XP</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private List<Game.DailyTask> Tasks = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Tasks = await DbContext.DailyTasks
+            .Where(task => task.IsActive)
+            .OrderBy(task => task.Kind)
+            .ToListAsync();
+    }
+}

@@ -1,0 +1,147 @@
+@page "/poet/{PoetId:guid}"
+@using Microsoft.EntityFrameworkCore
+@using BO = RhymeContest.Module.BusinessObjects
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>@(CurrentPoet?.PublicPoetName ?? "Поэт")</PageTitle>
+
+@if (IsLoading)
+{
+    <div class="rc-page"><div class="rc-muted">Загрузка профиля...</div></div>
+}
+else if (CurrentPoet == null)
+{
+    <div class="rc-page">
+        <h1>Поэт не найден</h1>
+        <a class="rc-button" href="/poets">К списку поэтов</a>
+    </div>
+}
+else
+{
+    <div class="rc-page">
+        <header class="rc-hero">
+            <div>
+                <div class="rc-kicker">Профиль поэта</div>
+                <h1>@CurrentPoet.PublicPoetName</h1>
+                @if (!string.IsNullOrWhiteSpace(CurrentPoet.PoetUrl))
+                {
+                    <p><a href="@CurrentPoet.PoetUrl" target="_blank" rel="noopener">Страница автора</a></p>
+                }
+                else if (!string.IsNullOrWhiteSpace(CurrentPoet.Nickname))
+                {
+                    <p>@CurrentPoet.Nickname</p>
+                }
+                <div class="rc-hero-meta">
+                    <span>Репутация: <strong>@CurrentPoet.ReputationScore</strong></span>
+                    <span>Работ: <strong>@CurrentPoet.ContestEntriesCount</strong></span>
+                    <span>Побед: <strong>@CurrentPoet.ContestWinsCount</strong></span>
+                    <span>Призовых мест: <strong>@CurrentPoet.PrizePlacesCount</strong></span>
+                </div>
+            </div>
+            <a class="rc-button" href="/poets">Все поэты</a>
+        </header>
+
+        <section class="rc-section">
+            <h2>Медали</h2>
+            @if (!CurrentPoet.PoetMedals.Any())
+            {
+                <div class="rc-empty">Медалей пока нет.</div>
+            }
+            else
+            {
+                <div class="rc-medal-grid">
+                    @foreach (var medal in CurrentPoet.PoetMedals.OrderByDescending(m => m.AwardedOn))
+                    {
+                        <article class="rc-medal-card">
+                            <h3>@medal.PublicCaption</h3>
+                            <div class="rc-muted-inline">@medal.AwardedOn.ToString("dd.MM.yyyy")</div>
+                            @if (medal.Place > 0)
+                            {
+                                <div>Место: <strong>@medal.Place</strong></div>
+                            }
+                            @if (medal.Score > 0)
+                            {
+                                <div>Баллы: <strong>@medal.Score</strong></div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(medal.Description))
+                            {
+                                <p>@medal.Description</p>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="rc-section">
+            <h2>Конкурсные работы</h2>
+            @if (!VisibleEntries.Any())
+            {
+                <div class="rc-empty">Работ пока нет.</div>
+            }
+            else
+            {
+                <table class="rc-scoreboard">
+                    <thead>
+                        <tr>
+                            <th>Конкурс</th>
+                            <th>№</th>
+                            <th>Работа</th>
+                            <th>Место</th>
+                            <th>Баллы</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in VisibleEntries)
+                        {
+                            <tr class="@(entry.IsWinner ? "rc-score-winner" : null)">
+                                <td>@(entry.Contest?.Title ?? "—")</td>
+                                <td>@entry.PublicNumber</td>
+                                <td>@entry.PoemTitle</td>
+                                <td>@(entry.Rank > 0 ? entry.Rank.ToString() : "—")</td>
+                                <td>@entry.TotalScore</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
+        <section class="rc-section">
+            <h2>Активность</h2>
+            <div class="rc-poet-stats rc-poet-stats-wide">
+                <span>Комментариев: <strong>@CurrentPoet.CommentsCount</strong></span>
+                <span>Оценок поставлено: <strong>@CurrentPoet.RatingsGivenCount</strong></span>
+                <span>В избранном: <strong>@(CurrentPoet.ContestFavorites?.Count ?? 0)</strong></span>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid PoetId { get; set; }
+
+    private BO.ApplicationUser? CurrentPoet;
+    private bool IsLoading = true;
+
+    private IEnumerable<BO.ContestEntry> VisibleEntries => (CurrentPoet?.ContestEntries ?? Array.Empty<BO.ContestEntry>())
+        .Where(entry => entry.Contest?.IsRevealed == true
+            || entry.Contest?.Status == BO.ContestStatus.Revealed
+            || entry.Contest?.Status == BO.ContestStatus.Archived)
+        .OrderByDescending(entry => entry.Contest?.EndDate)
+        .ThenBy(entry => entry.EntryNumber == 0 ? int.MaxValue : entry.EntryNumber);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        IsLoading = true;
+        CurrentPoet = await DbContext.Users
+            .Include(user => user.ContestEntries).ThenInclude(entry => entry.Contest)
+            .Include(user => user.ContestComments)
+            .Include(user => user.Ratings)
+            .Include(user => user.ContestFavorites)
+            .Include(user => user.PoetMedals).ThenInclude(medal => medal.Contest)
+            .FirstOrDefaultAsync(user => user.ID == PoetId);
+        IsLoading = false;
+    }
+}

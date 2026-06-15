@@ -1,0 +1,39 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // Launch the Blazor Server project for web debugging
+            "name": ".NET Core Launch (Blazor Server)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build",
+            // If you have changed target frameworks, make sure to update the program path.
+            "program": "${workspaceFolder}/RhymeContest.Blazor.Server/bin/Debug/net8.0/RhymeContest.Blazor.Server.dll",
+            "args": [],
+            "cwd": "${workspaceFolder}/RhymeContest.Blazor.Server",
+            "console": "internalConsole",
+            "stopAtEntry": false,
+            "serverReadyAction": {
+                "action": "openExternally",
+                "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
+            }
+        },
+        {
+            // Launch the WinForms/WPF startup project for desktop debugging
+            "name": ".NET Core Launch (Win)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build win",
+            "program": "${workspaceFolder}/RhymeContest.Win/bin/Debug/net8.0-windows/RhymeContest.Win.dll",
+            "args": [],
+            "cwd": "${workspaceFolder}/RhymeContest.Win",
+            "console": "internalConsole",
+            "stopAtEntry": false
+        },
+        {
+            "name": ".NET Core Attach",
+            "type": "coreclr",
+            "request": "attach"
+        }
+    ]
+}

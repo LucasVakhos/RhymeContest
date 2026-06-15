@@ -1,0 +1,17 @@
+[Unit]
+Description=RhymeContest Blazor Server
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/rhymecontest
+ExecStart=/usr/bin/dotnet /opt/rhymecontest/RhymeContest.Blazor.Server.dll
+Restart=always
+RestartSec=10
+KillSignal=SIGINT
+SyslogIdentifier=rhymecontest
+User=www-data
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:8080
+
+[Install]
+WantedBy=multi-user.target

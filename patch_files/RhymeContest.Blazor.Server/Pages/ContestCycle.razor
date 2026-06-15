@@ -1,0 +1,167 @@
+@page "/contest/{ContestId:guid}/cycle"
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using RhymeContest.Module.BusinessObjects
+@using BO = RhymeContest.Module.BusinessObjects
+@inject BO.RhymeContestDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Цикл конкурса</PageTitle>
+
+<div class="scc-page scc-contest-shell">
+    @if (isLoading)
+    {
+        <section class="scc-contest-card"><p class="scc-muted">Загрузка конкурсного цикла...</p></section>
+    }
+    else if (contest == null)
+    {
+        <section class="scc-contest-card">
+            <h1 class="scc-contest-title">Конкурс не найден</h1>
+            <a class="scc-button" href="/contests">К конкурсам</a>
+        </section>
+    }
+    else
+    {
+        <section class="scc-stage">
+            <div class="scc-stage-curtain-left"></div>
+            <div class="scc-stage-curtain-right"></div>
+            <div class="scc-stage-content">
+                <div class="scc-kicker">Stage 20</div>
+                <h1 class="scc-contest-title">@contest.Title</h1>
+                <p class="scc-contest-subtitle">Живой цикл: подача, модерация, голосование, закрытие и раскрытие.</p>
+                <div class="scc-contest-meta">
+                    <span>Статус: @contest.Status</span>
+                    <span>Этап: @contest.LifecycleStatus</span>
+                    <span>Работ всего: @(contest.Entries?.Count ?? 0)</span>
+                    <span>Допущено: @ApprovedEntries.Count</span>
+                </div>
+                <div class="scc-form-actions">
+                    <a class="scc-button" href="/contest/@contest.ID/submit">Подать стих</a>
+                    <a class="scc-button scc-button-ghost" href="/contest/@contest.ID">Сцена конкурса</a>
+                    <a class="scc-button scc-button-ghost" href="/arena/@contest.ID">Live Arena</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="scc-ballot">
+            <h2>Моя заявка</h2>
+            @if (!isAuthenticated)
+            {
+                <div class="scc-note scc-note-muted">Войдите, чтобы видеть статус своей работы.</div>
+            }
+            else if (myEntries.Count == 0)
+            {
+                <div class="scc-note scc-note-muted">Вы ещё не подавали работу в этот конкурс.</div>
+            }
+            else
+            {
+                @foreach (var entry in myEntries)
+                {
+                    <article class="scc-ballot-entry scc-submission-status-@entry.ModerationStatus.ToString().ToLowerInvariant()">
+                        <div class="scc-entry-number">@(entry.EntryNumber > 0 ? entry.EntryNumber.ToString("000") : "—")</div>
+                        <div class="scc-entry-body">
+                            <h3>@entry.PoemTitle</h3>
+                            <p>@entry.TopicName</p>
+                            @if (entry.ModerationStatus == ContestEntryModerationStatus.Pending)
+                            {
+                                <div class="scc-note scc-note-muted">На модерации. После допуска здесь появится номер работы.</div>
+                            }
+                            else if (entry.ModerationStatus == ContestEntryModerationStatus.Approved)
+                            {
+                                <div class="scc-note scc-note-success">Принято. Ваш номер: №@entry.PublicNumber.</div>
+                            }
+                            else
+                            {
+                                <div class="scc-note scc-note-error">Отказ: @(entry.ModerationComment ?? "мотивировка не указана")</div>
+                            }
+                        </div>
+                    </article>
+                }
+            }
+        </section>
+
+        <section class="scc-reveal-board">
+            <h2>Публичная сцена</h2>
+            @if (ApprovedEntries.Count == 0)
+            {
+                <div class="scc-empty">Допущенных работ пока нет.</div>
+            }
+            else
+            {
+                <table class="scc-results-table">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Тема</th>
+                            <th>Работа</th>
+                            <th>Баллы</th>
+                            <th>Оценок</th>
+                            <th>Место</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in ApprovedEntries)
+                        {
+                            <tr class="@(entry.IsWinner ? "scc-reveal-winner" : null)">
+                                <td>@entry.PublicNumber</td>
+                                <td>@entry.TopicName</td>
+                                <td>@entry.PoemTitle</td>
+                                <td>@entry.TotalScore</td>
+                                <td>@entry.VoteCount</td>
+                                <td>@(entry.Rank > 0 ? entry.Rank.ToString() : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public Guid ContestId { get; set; }
+
+    private BO.Contest? contest;
+    private BO.ApplicationUser? currentUser;
+    private bool isAuthenticated;
+    private bool isLoading = true;
+    private List<BO.ContestEntry> myEntries = new();
+    private List<BO.ContestEntry> ApprovedEntries = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+
+        var auth = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        isAuthenticated = auth.User.Identity?.IsAuthenticated == true;
+        var userName = auth.User.Identity?.Name;
+
+        contest = await DbContext.Contests
+            .Include(c => c.Entries).ThenInclude(e => e.Author)
+            .Include(c => c.Entries).ThenInclude(e => e.Ratings)
+            .FirstOrDefaultAsync(c => c.ID == ContestId);
+
+        if (isAuthenticated && !string.IsNullOrWhiteSpace(userName))
+            currentUser = await DbContext.Users.FirstOrDefaultAsync(u => u.UserName == userName);
+
+        if (contest != null)
+        {
+            ApprovedEntries = contest.Entries
+                .Where(e => e.ModerationStatus == ContestEntryModerationStatus.Approved && !e.IsClosed && !e.OutOfContest)
+                .OrderBy(e => e.EntryNumber <= 0 ? int.MaxValue : e.EntryNumber)
+                .ThenBy(e => e.PoemTitle)
+                .ToList();
+
+            if (currentUser != null)
+            {
+                myEntries = contest.Entries
+                    .Where(e => e.Author != null && e.Author.ID == currentUser.ID)
+                    .OrderByDescending(e => e.ID)
+                    .ToList();
+            }
+        }
+
+        isLoading = false;
+    }
+}

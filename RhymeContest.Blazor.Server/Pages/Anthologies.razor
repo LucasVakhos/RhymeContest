@@ -1,0 +1,58 @@
+@page "/anthologies"
+@using Microsoft.EntityFrameworkCore
+@using BO = RhymeContest.Module.BusinessObjects
+@using MON = RhymeContest.Module.BusinessObjects.Monetization
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Сборники</PageTitle>
+
+<div class="rc-page">
+    <header class="rc-hero">
+        <div>
+            <h1>Сборники</h1>
+            <p>Лучшие за месяц, победители сезона, золотой фонд и выбор редакции.</p>
+        </div>
+        <a class="rc-button" href="/poems">Все стихи</a>
+    </header>
+
+    <section class="rc-section">
+        @if (AnthologiesList == null)
+        {
+            <div class="rc-muted">Загрузка...</div>
+        }
+        else if (!AnthologiesList.Any())
+        {
+            <div class="rc-empty">Сборники ещё не созданы.</div>
+        }
+        else
+        {
+            <div class="rc-poet-grid">
+                @foreach (var item in AnthologiesList)
+                {
+                    <a class="rc-card" href="/anthology/@item.ID">
+                        <h2>@item.Title</h2>
+                        <div class="rc-muted-inline">@item.Kind · @item.PoemsCount стихов</div>
+                        <p>@item.Description</p>
+                        @if (!string.IsNullOrWhiteSpace(item.AuthorsLine))
+                        {
+                            <div class="rc-muted-inline">@item.AuthorsLine</div>
+                        }
+                    </a>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private List<MON.Anthology>? AnthologiesList;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AnthologiesList = await DbContext.Anthologies
+            .Include(x => x.Entries).ThenInclude(x => x.Poem).ThenInclude(x => x!.Author)
+            .Where(x => x.IsPublished || x.PublishedOn != null)
+            .OrderByDescending(x => x.PublishedOn ?? x.CreatedOn)
+            .ToListAsync();
+    }
+}

@@ -1,0 +1,232 @@
+﻿@page "/contest"
+@page "/contest/{ContestId:int}"
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Data.SqlClient
+@using RhymeContest.Blazor.Server.Shared.ContestUi
+@using RhymeContest.Module.BusinessObjects
+@using RhymeContest.Module.BusinessObjects.Reveal
+@using BO = RhymeContest.Module.BusinessObjects
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>@(CurrentContest?.Title ?? "Конкурс")</PageTitle>
+
+@if (IsLoading)
+{
+    <div class="scc-page"><div class="scc-note scc-note-muted">Загрузка конкурса...</div></div>
+}
+else if (!string.IsNullOrWhiteSpace(LoadError))
+{
+    <div class="scc-page scc-contest-shell">
+        <section class="scc-contest-card">
+            <h1 class="scc-contest-title">Конкурс пока недоступен</h1>
+            <p class="scc-contest-subtitle">@LoadError</p>
+            <a class="scc-button" href="/contests">К списку конкурсов</a>
+        </section>
+    </div>
+}
+else if (CurrentContest == null)
+{
+    <div class="scc-page scc-contest-shell">
+        <section class="scc-contest-card">
+            <h1 class="scc-contest-title">Конкурс не найден</h1>
+            <p class="scc-contest-subtitle">Пока нет активного конкурса или ссылка устарела.</p>
+            <a class="scc-button" href="/contests">К списку конкурсов</a>
+        </section>
+    </div>
+}
+else
+{
+    <div class="scc-page scc-contest-shell">
+        <section class="scc-stage">
+            <div class="scc-stage-curtain-left"></div>
+            <div class="scc-stage-curtain-right"></div>
+            <div class="scc-stage-content">
+                <div class="scc-kicker">Конкурс №@(CurrentContest.ContestNumber > 0 ? CurrentContest.ContestNumber.ToString() : "—")</div>
+                <h1 class="scc-contest-title">@CurrentContest.Title</h1>
+                <p class="scc-contest-subtitle">@CurrentContest.Description</p>
+                <div class="scc-contest-meta">
+                    <ContestStatusBadge Status="CurrentContest.Status" />
+                    <span>Работ: @ApprovedEntries.Count</span>
+                    <span>Голосование: @(CurrentContest.VoteDate?.ToString("dd.MM.yyyy") ?? "—")</span>
+                    <span>Финиш: @(CurrentContest.EndDate?.ToString("dd.MM.yyyy") ?? "—")</span>
+                </div>
+                <div class="scc-form-actions">
+                    @if (CurrentContest.Status == BO.ContestStatus.AcceptingEntries)
+                    {
+                        <a class="scc-button" href="/contest/@CurrentContest.ID/submit">Подать стих</a>
+                    }
+                    <a class="scc-button scc-button-ghost" href="/contests">Все конкурсы</a>
+                </div>
+            </div>
+        </section>
+
+        @if (CurrentContest.Status == BO.ContestStatus.AcceptingEntries)
+        {
+            <section class="scc-note scc-note-success">
+                Идёт приём работ. Автор подаёт стих прямо в текущем конкурсе; до допуска работа видна ему как “на модерации”.
+            </section>
+        }
+        else if (CurrentContest.Status == BO.ContestStatus.Moderation)
+        {
+            <section class="scc-note scc-note-muted">
+                Идёт модерация. Принятые работы получат публичные номера 001, 002, 003...
+            </section>
+        }
+        else if (CurrentContest.Status == BO.ContestStatus.Voting)
+        {
+            <section class="scc-note scc-note-muted">
+                Идёт голосование. Голоса и авторы остаются инкогнито; правило “одна высокая оценка в теме” проверяется системой.
+            </section>
+        }
+        else if (CurrentContest.Status == BO.ContestStatus.Closed)
+        {
+            <section class="scc-note scc-note-muted">
+                Голосование закрыто. Итоги зафиксированы, авторы будут раскрыты на этапе Reveal.
+            </section>
+        }
+        else if (CurrentContest.Status == BO.ContestStatus.Revealed || CurrentContest.Status == BO.ContestStatus.Archived)
+        {
+            <section class="scc-note scc-note-muted">
+                Авторы раскрыты. Голосующие остаются инкогнито навсегда.
+            </section>
+        }
+
+        <section class="scc-reveal-board">
+            <h2>Таблица результатов</h2>
+            @if (Snapshot != null && Snapshot.Entries.Any())
+            {
+                <table class="scc-results-table">
+                    <thead>
+                        <tr>
+                            <th>Место</th>
+                            <th>№</th>
+                            <th>Работа</th>
+                            <th>Автор</th>
+                            <th>Баллы</th>
+                            <th>Оценок</th>
+                            <th>Средняя</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Snapshot.Entries.OrderBy(e => e.Place == 0 ? int.MaxValue : e.Place).ThenBy(e => e.EntryNumber))
+                        {
+                            <tr class="@(entry.IsWinner ? "scc-reveal-winner" : null)">
+                                <td>@(entry.Place > 0 ? entry.Place.ToString() : "—")</td>
+                                <td>@(entry.EntryNumber > 0 ? entry.EntryNumber.ToString("000") : "—")</td>
+                                <td>@entry.EntryTitleSnapshot</td>
+                                <td>@entry.AuthorDisplayNameSnapshot</td>
+                                <td>@entry.FinalScore</td>
+                                <td>@entry.VoteCount</td>
+                                <td>@entry.AverageScore.ToString("0.##")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <ContestScoreboard Entries="ScoreboardEntries" />
+            }
+        </section>
+
+        <section class="scc-ballot">
+            <h2>Работы на сцене</h2>
+            @if (!ApprovedEntries.Any())
+            {
+                <div class="scc-empty">Допущенных работ пока нет.</div>
+            }
+            else
+            {
+                <div class="scc-entry-list">
+                    @foreach (var entry in ApprovedEntries)
+                    {
+                        <ContestEntryCard Entry="entry" />
+                    }
+                </div>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int? ContestId { get; set; }
+
+    private BO.Contest? CurrentContest;
+    private ContestRevealSnapshot? Snapshot;
+    private List<ContestEntry> ApprovedEntries = new();
+    private List<ContestEntry> ScoreboardEntries = new();
+    private bool IsLoading = true;
+    private string? LoadError;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        IsLoading = true;
+        LoadError = null;
+        CurrentContest = null;
+        Snapshot = null;
+        ApprovedEntries = new();
+        ScoreboardEntries = new();
+
+        try
+        {
+            IQueryable<BO.Contest> query = DbContext.Contests
+                .Include(c => c.Topics)
+                .Include(c => c.Entries).ThenInclude(e => e.Author)
+                .Include(c => c.Entries).ThenInclude(e => e.Ratings)
+                .Include(c => c.RevealSnapshots).ThenInclude(s => s.Entries);
+
+            CurrentContest = ContestId.HasValue
+                ? await query.FirstOrDefaultAsync(c => c.ID == ContestId.Value)
+                : await query
+                    .Where(c => c.Status == BO.ContestStatus.AcceptingEntries
+                        || c.Status == BO.ContestStatus.Moderation
+                        || c.Status == BO.ContestStatus.Voting)
+                    .OrderByDescending(c => c.StartDate)
+                    .ThenBy(c => c.Title)
+                    .FirstOrDefaultAsync();
+
+            if (CurrentContest != null)
+            {
+                ApprovedEntries = CurrentContest.Entries
+                    .Where(e => !e.OutOfContest && !e.IsClosed && e.ModerationStatus == ContestEntryModerationStatus.Approved)
+                    .OrderBy(e => e.EntryNumber == 0 ? int.MaxValue : e.EntryNumber)
+                    .ThenBy(e => e.PoemTitle)
+                    .ToList();
+
+                ScoreboardEntries = ApprovedEntries
+                    .OrderBy(e => e.Rank == 0 ? int.MaxValue : e.Rank)
+                    .ThenByDescending(e => e.TotalScore)
+                    .ThenBy(e => e.EntryNumber == 0 ? int.MaxValue : e.EntryNumber)
+                    .ToList();
+
+                Snapshot = CurrentContest.RevealSnapshots
+                    .OrderByDescending(s => s.RevealedOn)
+                    .FirstOrDefault();
+            }
+        }
+        catch (Exception ex) when (IsMissingTableError(ex))
+        {
+            LoadError = "База данных ещё не обновлена: отсутствует таблица конкурсов. Зайдите администратором или выполните обновление схемы БД.";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private static bool IsMissingTableError(Exception ex)
+    {
+        if (ex is SqlException sqlException && sqlException.Number == 208)
+        {
+            return true;
+        }
+
+        if (ex is AggregateException aggregateException)
+        {
+            return aggregateException.Flatten().InnerExceptions.Any(IsMissingTableError);
+        }
+
+        return ex.InnerException != null && IsMissingTableError(ex.InnerException);
+    }
+}

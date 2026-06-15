@@ -1,0 +1,55 @@
+@page "/books"
+@using Microsoft.EntityFrameworkCore
+@using BO = RhymeContest.Module.BusinessObjects
+@using MON = RhymeContest.Module.BusinessObjects.Monetization
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Книги авторов</PageTitle>
+
+<div class="rc-page">
+    <header class="rc-hero">
+        <div>
+            <h1>Книги авторов</h1>
+            <p>Издательский режим: авторские книги, главы и готовящиеся публикации.</p>
+        </div>
+        <a class="rc-button" href="/anthologies">Сборники</a>
+    </header>
+
+    <section class="rc-section">
+        @if (BooksList == null)
+        {
+            <div class="rc-muted">Загрузка...</div>
+        }
+        else if (!BooksList.Any())
+        {
+            <div class="rc-empty">Книг пока нет.</div>
+        }
+        else
+        {
+            <div class="rc-poet-grid">
+                @foreach (var book in BooksList)
+                {
+                    <article class="rc-card">
+                        <h2>@book.Title</h2>
+                        <div class="rc-muted-inline">@book.Author?.PublicPoetName · @book.Status · @book.ChaptersCount глав</div>
+                        <p>@book.Description</p>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private List<MON.PoetBook>? BooksList;
+
+    protected override async Task OnInitializedAsync()
+    {
+        BooksList = await DbContext.PoetBooks
+            .Include(x => x.Author)
+            .Include(x => x.Chapters)
+            .Where(x => x.Status != MON.PoetBookStatus.Hidden)
+            .OrderByDescending(x => x.PublishedOn ?? x.CreatedOn)
+            .ToListAsync();
+    }
+}

@@ -1,0 +1,47 @@
+@using RhymeContest.Blazor.Server.Services.Production
+
+<div class="scc-live-card scc-live-chat">
+    <div class="scc-live-card-head"><h2>Чат зала</h2></div>
+
+    <div class="scc-chat-list">
+        @foreach (var message in messages)
+        {
+            <div class="scc-chat-message @(message.IsSystem ? "system" : "")">
+                <b>@message.UserName</b>
+                <span>@message.Text</span>
+            </div>
+        }
+    </div>
+
+    <div class="scc-chat-form">
+        <input @bind="userName" placeholder="Имя" />
+        <input @bind="messageText" @onkeydown="HandleKey" placeholder="Сообщение" />
+        <button @onclick="Send">Отправить</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int ContestId { get; set; }
+    private string userName = "Гость";
+    private string messageText = string.Empty;
+    private readonly List<LiveMessageDto> messages = new()
+    {
+        new LiveMessageDto { UserName = "Система", Text = "Live-чат работает в безопасном offline-safe режиме. Подключим SignalR, когда будет доступен внешний NuGet.", IsSystem = true }
+    };
+
+    private Task Send()
+    {
+        if (string.IsNullOrWhiteSpace(messageText))
+            return Task.CompletedTask;
+
+        messages.Add(new LiveMessageDto { ContestId = ContestId, UserName = string.IsNullOrWhiteSpace(userName) ? "Гость" : userName.Trim(), Text = messageText.Trim(), IsSystem = false });
+        messageText = string.Empty;
+        return Task.CompletedTask;
+    }
+
+    private async Task HandleKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await Send();
+    }
+}

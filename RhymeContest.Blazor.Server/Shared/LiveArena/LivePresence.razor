@@ -1,0 +1,14 @@
+<div class="scc-live-card">
+    <div class="scc-live-card-head"><h2>В зале</h2></div>
+    <div class="scc-presence-list">
+        @foreach (var user in users)
+        {
+            <span>@user</span>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public int ContestId { get; set; }
+    private readonly HashSet<string> users = new() { "Зритель", "Ведущий", "Муза" };
+}

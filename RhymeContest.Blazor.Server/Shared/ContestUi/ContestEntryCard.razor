@@ -1,0 +1,45 @@
+@using RhymeContest.Module.BusinessObjects
+@using BO = RhymeContest.Module.BusinessObjects
+
+<article class="scc-entry-card">
+    <header class="scc-entry-head">
+        <div>
+            <div class="scc-entry-number">@Entry.PublicNumber</div>
+            <h3>@Entry.PoemTitle</h3>
+            <div class="scc-entry-topic">@Entry.TopicName</div>
+        </div>
+        <div class="scc-entry-author">@Entry.PublicAuthorName</div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(Entry.PoemText))
+    {
+        <pre class="scc-poem">@Entry.PoemText</pre>
+    }
+    else
+    {
+        <div class="scc-muted">Текст пока не указан.</div>
+    }
+
+    <footer class="scc-entry-foot">
+        <span>Баллы: <strong>@Entry.TotalScore</strong></span>
+        <span>Оценок: <strong>@Entry.VoteCount</strong></span>
+        <span>Средняя: <strong>@Entry.AverageScore.ToString("0.##")</strong></span>
+        @if (Entry.Rank > 0)
+        {
+            <span>Место: <strong>@Entry.Rank</strong></span>
+        }
+        @if (Entry.IsWinner)
+        {
+            <span class="scc-winner">Победитель</span>
+        }
+    </footer>
+    <section class="scc-entry-comments">
+        <h4>Комментарии</h4>
+        <ContestCommentsBlock Entry="Entry" />
+    </section>
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public ContestEntry Entry { get; set; } = default!;
+}

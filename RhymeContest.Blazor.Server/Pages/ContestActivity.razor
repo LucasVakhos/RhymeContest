@@ -1,0 +1,63 @@
+@page "/contest-activity"
+@using Microsoft.EntityFrameworkCore
+@using RhymeContest.Module.BusinessObjects.Social
+@using BO = RhymeContest.Module.BusinessObjects
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Лента конкурса</PageTitle>
+
+<div class="scc-page">
+    <header class="scc-hero">
+        <div>
+            <div class="scc-kicker">События</div>
+            <h1>Лента конкурса</h1>
+            <p>Открытия конкурсов, старт голосования, раскрытие итогов и новые комментарии.</p>
+        </div>
+        <a class="scc-button" href="/contest-archive">Архив</a>
+    </header>
+
+    @if (IsLoading)
+    {
+        <div class="scc-muted">Загрузка ленты...</div>
+    }
+    else if (!Items.Any())
+    {
+        <div class="scc-empty">Событий пока нет.</div>
+    }
+    else
+    {
+        <div class="scc-activity-list">
+            @foreach (var item in Items)
+            {
+                <article class="scc-activity-item">
+                    <div class="scc-comment-head">
+                        <strong>@item.Kind</strong>
+                        <span>@item.CreatedOn.ToString("dd.MM.yyyy HH:mm")</span>
+                    </div>
+                    <div>@item.Text</div>
+                    @if (item.Contest != null)
+                    {
+                        <a href="/contest/@item.Contest.ID">@item.Contest.Title</a>
+                    }
+                </article>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool IsLoading = true;
+    private List<ContestActivityItem> Items = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Items = await DbContext.ContestActivityItems
+            .Include(x => x.Contest)
+            .Include(x => x.Entry)
+            .OrderByDescending(x => x.CreatedOn)
+            .Take(100)
+            .ToListAsync();
+
+        IsLoading = false;
+    }
+}

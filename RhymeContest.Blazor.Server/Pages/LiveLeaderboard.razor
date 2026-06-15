@@ -1,0 +1,43 @@
+@page "/live-leaderboard/{ContestId:int}"
+@using RhymeContest.Blazor.Server.Services.Production
+@inject LiveLeaderboardService LeaderboardService
+
+<PageTitle>Live рейтинг</PageTitle>
+
+<div class="scc-live-card">
+    <div class="scc-live-card-head">
+        <h2>Live рейтинг</h2>
+        <span class="scc-live-dot on"></span>
+    </div>
+
+    @if (items.Count == 0)
+    {
+        <div class="scc-live-empty">Голоса ещё не поступали. Табло готово к подключению к реальному движку голосования.</div>
+    }
+    else
+    {
+        <ol class="scc-live-leaderboard">
+            @foreach (var item in items)
+            {
+                <li class="scc-live-row">
+                    <span class="place">@item.Place</span>
+                    <span class="entry">@item.EntryNumber</span>
+                    <span class="title">@item.Title</span>
+                    <strong>@item.Score</strong>
+                    <small>@item.VoteCount голос.</small>
+                </li>
+            }
+        </ol>
+    }
+</div>
+
+@code {
+    [Parameter] public int ContestId { get; set; }
+
+    private List<LeaderboardItem> items = new();
+
+    protected override void OnParametersSet()
+    {
+        items = LeaderboardService.GetBoard(ContestId) ?? new List<LeaderboardItem>();
+    }
+}

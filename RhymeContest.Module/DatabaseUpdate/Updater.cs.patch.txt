@@ -1,0 +1,22 @@
+Reveal Engine НЕ надо вызывать из обычного UpdateDatabaseAfterUpdateSchema.
+
+Его нужно запускать из процедуры полного завершения конкурса:
+
+using RhymeContest.Module.BusinessObjects.Reveal;
+
+private static void FinishContest(IObjectSpace objectSpace, Contest contest, ApplicationUser? currentUser)
+{
+    // 1. Здесь уже должны быть применены штрафы.
+    // 2. Здесь уже должны быть пересчитаны итоги.
+
+    var revealEngine = new ContestRevealEngine();
+
+    var result = revealEngine.RevealContest(
+        objectSpace,
+        contest,
+        currentUser,
+        "Полное завершение и раскрытие конкурса.");
+
+    if (!result.Success)
+        throw new UserFriendlyException(result.Message);
+}

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ZipConfig>
+  <!-- Корень, относительно которого считаются Include/Exclude. Обычно это папка Solution. -->
+  <Root>$(SolutionDir)</Root>
+
+  <!-- Куда положить архив. Можно использовать $(SolutionDir), $(SolutionName). -->
+  <OutputDir>$(SolutionDir)</OutputDir>
+  <ArchiveName>$(SolutionName).zip</ArchiveName>
+
+  <!-- Запускаемый проект. По нему VS.Helper добавит сам .csproj, файлы проекта и ProjectReference. -->
+  <StartProject>RhymeContest.Blazor.Server\RhymeContest.Blazor.Server.csproj</StartProject>
+
+  <Include>
+    <Path>RhymeContest.slnx</Path>
+    <Path>RhymeContest.Blazor.Server</Path>
+    <Path>RhymeContest.Module</Path>
+    <!-- Примеры:
+    <Path>RhymeContest.Module</Path>
+    <Path>RhymeContest.Blazor.Server</Path>
+    <Path>README.md</Path>
+    <Path>Directory.Build.props</Path>
+    -->
+  </Include>
+
+  <Exclude>
+    <Path>bin</Path>
+    <Path>obj</Path>
+    <Path>.vs</Path>
+    <Path>.git</Path>
+    <Path>packages</Path>
+    <Path>node_modules</Path>
+    <Path>*.user</Path>
+    <Path>*.suo</Path>
+    <Path>*.pdb</Path>
+    <Path>*.cache</Path>
+    <Path>*.log</Path>
+    <Path>appsettings.Development.json</Path>
+  </Exclude>
+</ZipConfig>

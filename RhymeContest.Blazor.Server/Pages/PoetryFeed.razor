@@ -1,0 +1,91 @@
+@page "/poetry-feed"
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Data.SqlClient
+@using BO = RhymeContest.Module.BusinessObjects
+@using Pub = RhymeContest.Module.BusinessObjects.Publishing
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Лента</PageTitle>
+
+<div class="rc-page">
+    <header class="rc-hero">
+        <div>
+            <h1>Лента поэтического портала</h1>
+            <p>Новые стихи, комментарии, подписки и обновления сборников.</p>
+        </div>
+        <a class="rc-button" href="/poems">Стихи</a>
+    </header>
+
+    <section class="rc-section">
+        @if (!string.IsNullOrWhiteSpace(LoadError))
+        {
+            <div class="rc-empty">@LoadError</div>
+        }
+        else if (Feed == null)
+        {
+            <div class="rc-muted">Загрузка...</div>
+        }
+        else if (!Feed.Any())
+        {
+            <div class="rc-empty">Событий пока нет.</div>
+        }
+        else
+        {
+            <div class="rc-activity-list">
+                @foreach (var item in Feed)
+                {
+                    <article class="rc-activity-item">
+                        <div class="rc-kicker">@item.CreatedOn.ToString("dd.MM.yyyy HH:mm")</div>
+                        <h3>@item.Title</h3>
+                        <p>@item.Text</p>
+                        <div class="rc-card-footer">
+                            <span>@(item.Actor?.PublicPoetName ?? "Система")</span>
+                            @if (item.Poem != null)
+                            {
+                                <a href="/poem/@item.Poem.ID">@item.Poem.Title</a>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private List<Pub.PoetryActivityItem>? Feed;
+    private string? LoadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Feed = await DbContext.PoetryActivityItems
+                .Include(item => item.Actor)
+                .Include(item => item.Poem)
+                .OrderByDescending(item => item.CreatedOn)
+                .Take(100)
+                .ToListAsync();
+        }
+        catch (Exception ex) when (IsMissingTableError(ex))
+        {
+            Feed = new();
+            LoadError = "База данных ещё не обновлена: отсутствует таблица ленты. Зайдите администратором или выполните обновление схемы БД.";
+        }
+    }
+
+    private static bool IsMissingTableError(Exception ex)
+    {
+        if (ex is SqlException sqlException && sqlException.Number == 208)
+        {
+            return true;
+        }
+
+        if (ex is AggregateException aggregateException)
+        {
+            return aggregateException.Flatten().InnerExceptions.Any(IsMissingTableError);
+        }
+
+        return ex.InnerException != null && IsMissingTableError(ex.InnerException);
+    }
+}

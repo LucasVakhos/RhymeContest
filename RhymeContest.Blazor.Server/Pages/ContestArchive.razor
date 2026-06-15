@@ -1,0 +1,73 @@
+@page "/contest-archive"
+@using Microsoft.EntityFrameworkCore
+@using RhymeContest.Module.BusinessObjects
+@using BO = RhymeContest.Module.BusinessObjects
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>Архив конкурсов</PageTitle>
+
+<div class="scc-page">
+    <header class="scc-hero">
+        <div>
+            <div class="scc-kicker">История</div>
+            <h1>Архив конкурсов</h1>
+            <p>Закрытые и раскрытые конкурсы с итогами, победителями и ссылками на работы.</p>
+        </div>
+        <a class="scc-button" href="/contests">Текущие конкурсы</a>
+    </header>
+
+    @if (IsLoading)
+    {
+        <div class="scc-muted">Загрузка архива...</div>
+    }
+    else if (!ArchivedContests.Any())
+    {
+        <div class="scc-empty">В архиве пока пусто.</div>
+    }
+    else
+    {
+        <div class="scc-contest-grid">
+            @foreach (var contest in ArchivedContests)
+            {
+                var winner = contest.Entries
+                    .Where(e => e.IsWinner || e.Rank == 1)
+                    .OrderBy(e => e.Rank == 0 ? int.MaxValue : e.Rank)
+                    .FirstOrDefault();
+
+                <article class="scc-contest-card">
+                    <div class="scc-kicker">№@(contest.ContestNumber > 0 ? contest.ContestNumber.ToString() : "—")</div>
+                    <h2>@contest.Title</h2>
+                    <p>@contest.Description</p>
+                    <div class="scc-hero-meta">
+                        <span>Работ: @contest.Entries.Count</span>
+                        <span>Финиш: @(contest.EndDate?.ToString("dd.MM.yyyy") ?? "—")</span>
+                    </div>
+                    @if (winner != null)
+                    {
+                        <div class="scc-note">
+                            Победитель: №@winner.PublicNumber — @winner.PoemTitle, @winner.PublicAuthorName
+                        </div>
+                    }
+                    <a class="scc-button" href="/contest/@contest.ID">Открыть</a>
+                </article>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool IsLoading = true;
+    private List<BO.Contest> ArchivedContests = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        ArchivedContests = await DbContext.Contests
+            .Include(c => c.Entries).ThenInclude(e => e.Author)
+            .Where(c => c.Status == BO.ContestStatus.Revealed || c.Status == BO.ContestStatus.Archived || c.IsRevealed)
+            .OrderByDescending(c => c.EndDate)
+            .ThenByDescending(c => c.ContestNumber)
+            .ToListAsync();
+
+        IsLoading = false;
+    }
+}

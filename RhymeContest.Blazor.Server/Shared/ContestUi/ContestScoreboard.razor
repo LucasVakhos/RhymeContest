@@ -1,0 +1,42 @@
+@using RhymeContest.Module.BusinessObjects
+@using BO = RhymeContest.Module.BusinessObjects
+
+@if (Entries == null || !Entries.Any())
+{
+    <div class="scc-empty">Итоговой таблицы пока нет.</div>
+}
+else
+{
+    <table class="scc-scoreboard">
+        <thead>
+            <tr>
+                <th>Место</th>
+                <th>№</th>
+                <th>Работа</th>
+                <th>Автор</th>
+                <th>Баллы</th>
+                <th>Оценок</th>
+                <th>Средняя</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var entry in Entries)
+            {
+                <tr class="@(entry.IsWinner ? "scc-score-winner" : null)">
+                    <td>@(entry.Rank > 0 ? entry.Rank.ToString() : "—")</td>
+                    <td>@entry.PublicNumber</td>
+                    <td>@entry.PoemTitle</td>
+                    <td>@entry.PublicAuthorName</td>
+                    <td>@entry.TotalScore</td>
+                    <td>@entry.VoteCount</td>
+                    <td>@entry.AverageScore.ToString("0.##")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter]
+    public IEnumerable<ContestEntry> Entries { get; set; } = Enumerable.Empty<ContestEntry>();
+}

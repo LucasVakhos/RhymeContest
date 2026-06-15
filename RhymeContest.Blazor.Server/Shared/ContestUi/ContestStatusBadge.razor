@@ -1,0 +1,33 @@
+@using RhymeContest.Module.BusinessObjects
+@using BO = RhymeContest.Module.BusinessObjects
+
+<span class="scc-status scc-status-@StatusCss">@StatusText</span>
+
+@code {
+    [Parameter]
+    public BO.ContestStatus Status { get; set; }
+
+    private string StatusText => Status switch
+    {
+        BO.ContestStatus.Draft => "Черновик",
+        BO.ContestStatus.AcceptingEntries => "Приём работ",
+        BO.ContestStatus.Moderation => "Модерация",
+        BO.ContestStatus.Voting => "Голосование",
+        BO.ContestStatus.Closed => "Закрыто",
+        BO.ContestStatus.Revealed => "Авторы раскрыты",
+        BO.ContestStatus.Archived => "Архив",
+        _ => Status.ToString()
+    };
+
+    private string StatusCss => Status switch
+    {
+        BO.ContestStatus.Draft => "draft",
+        BO.ContestStatus.AcceptingEntries => "accepting",
+        BO.ContestStatus.Moderation => "moderation",
+        BO.ContestStatus.Voting => "voting",
+        BO.ContestStatus.Closed => "closed",
+        BO.ContestStatus.Revealed => "revealed",
+        BO.ContestStatus.Archived => "archived",
+        _ => "default"
+    };
+}

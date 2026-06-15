@@ -1,0 +1,17 @@
+В Contest.cs желательно добавить:
+
+using RhymeContest.Module.BusinessObjects.Reveal;
+using System.Collections.ObjectModel;
+using DevExpress.ExpressApp.DC;
+
+[XafDisplayName("Раскрытия конкурса")]
+public virtual IList<ContestRevealSnapshot> RevealSnapshots { get; set; }
+    = new ObservableCollection<ContestRevealSnapshot>();
+
+[XafDisplayName("Конкурс полностью завершён")]
+public virtual bool IsFinished { get; set; }
+
+Если поле IsClosed уже есть, можно использовать его,
+но лучше разделить:
+    IsClosed = закрыт приём/голосование
+    IsFinished = полностью завершён и раскрыт

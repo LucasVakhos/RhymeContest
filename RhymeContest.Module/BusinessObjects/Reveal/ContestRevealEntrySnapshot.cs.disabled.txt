@@ -1,0 +1,48 @@
+using DevExpress.ExpressApp.DC;
+using DevExpress.Persistent.Base;
+
+namespace RhymeContest.Module.BusinessObjects.Reveal;
+
+[DefaultClassOptions]
+[XafDisplayName("Строка раскрытого результата")]
+public class ContestRevealEntrySnapshot : IntBaseObject
+{
+    [XafDisplayName("Снимок конкурса")]
+    public virtual ContestRevealSnapshot Snapshot { get; set; } = null!;
+
+    [XafDisplayName("Конкурс")]
+    public virtual Contest Contest { get; set; } = null!;
+
+    [XafDisplayName("Работа")]
+    public virtual ContestEntry Entry { get; set; } = null!;
+
+    [XafDisplayName("Автор")]
+    public virtual ApplicationUser Author { get; set; } = null!;
+
+    [XafDisplayName("Автор на момент раскрытия")]
+    public virtual string AuthorDisplayNameSnapshot { get; set; } = string.Empty;
+
+    [XafDisplayName("Название работы")]
+    public virtual string EntryTitleSnapshot { get; set; } = string.Empty;
+
+    [XafDisplayName("Текст работы")]
+    public virtual string EntryTextSnapshot { get; set; } = string.Empty;
+
+    [XafDisplayName("Итоговый балл")]
+    public virtual int FinalScore { get; set; }
+
+    [XafDisplayName("Все баллы")]
+    public virtual int RawScore { get; set; }
+
+    [XafDisplayName("Штрафы")]
+    public virtual int PenaltyScore { get; set; }
+
+    [XafDisplayName("Место")]
+    public virtual int Place { get; set; }
+
+    [XafDisplayName("Победитель")]
+    public virtual bool IsWinner { get; set; }
+
+    [XafDisplayName("Дата фиксации")]
+    public virtual DateTime CreatedOn { get; set; } = DateTime.Now;
+}

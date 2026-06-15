@@ -1,0 +1,19 @@
+В ContestRating.cs НЕ показывать Voter напрямую публично.
+
+Рекомендация:
+
+[VisibleInListView(false)]
+[VisibleInDetailView(false)]
+[VisibleInLookupListView(false)]
+public virtual ApplicationUser? Voter { get; set; }
+
+Комментарии к оценкам:
+    до окончания конкурса скрыты для публики;
+    после окончания видны без имени голосующего.
+
+Оценки:
+    видны и до закрытия голосования,
+    но без имени голосующего.
+
+Админ/модератор:
+    видит Voter и Author в служебных представлениях.

@@ -1,0 +1,43 @@
+@page "/premium"
+@using MON = RhymeContest.Module.BusinessObjects.Monetization
+
+<PageTitle>Premium</PageTitle>
+
+<div class="rc-page">
+    <header class="rc-hero">
+        <div>
+            <h1>Premium</h1>
+            <p>Тарифы для авторов: больше публикаций, расширенные сборники, издательский режим и поддержка патронов.</p>
+        </div>
+        <a class="rc-button" href="/poems">К стихам</a>
+    </header>
+
+    <section class="rc-section rc-price-grid">
+        @foreach (var plan in Plans)
+        {
+            <article class="rc-card rc-price-card">
+                <h2>@plan.Name</h2>
+                <div class="rc-price">@plan.Price</div>
+                <p>@plan.Description</p>
+                <ul>
+                    @foreach (var feature in plan.Features)
+                    {
+                        <li>@feature</li>
+                    }
+                </ul>
+            </article>
+        }
+    </section>
+</div>
+
+@code {
+    private readonly List<PlanView> Plans = new()
+    {
+        new("Free", "0", "Базовое участие в портале.", new[] { "3 публикации в день", "Участие в публичных конкурсах", "Базовый профиль" }),
+        new("Premium", "по тарифу", "Для активных авторов.", new[] { "10 публикаций в день", "Расширенная статистика", "Больше сборников" }),
+        new("Master", "по тарифу", "Для сильных постоянных авторов.", new[] { "30 публикаций в день", "Издательский режим", "Приоритетные конкурсы" }),
+        new("Patron", "по тарифу", "Для меценатов и авторов с поддержкой.", new[] { "50 публикаций в день", "Патронская подписка", "Расширенный профиль" })
+    };
+
+    private sealed record PlanView(string Name, string Price, string Description, IEnumerable<string> Features);
+}

@@ -1,0 +1,56 @@
+@page "/anthology/{AnthologyId:guid}"
+@using Microsoft.EntityFrameworkCore
+@using BO = RhymeContest.Module.BusinessObjects
+@using MON = RhymeContest.Module.BusinessObjects.Monetization
+@inject BO.RhymeContestDbContext DbContext
+
+<PageTitle>@(CurrentAnthology?.Title ?? "Сборник")</PageTitle>
+
+<div class="rc-page">
+    @if (CurrentAnthology == null)
+    {
+        <div class="rc-empty">Сборник не найден.</div>
+    }
+    else
+    {
+        <header class="rc-hero">
+            <div>
+                <h1>@CurrentAnthology.Title</h1>
+                <p>@CurrentAnthology.Description</p>
+                <div class="rc-muted-inline">@CurrentAnthology.Kind · @CurrentAnthology.PoemsCount стихов</div>
+            </div>
+            <a class="rc-button" href="/anthologies">К сборникам</a>
+        </header>
+
+        <section class="rc-section">
+            <div class="rc-list">
+                @foreach (var entry in CurrentAnthology.Entries.OrderBy(x => x.SortOrder))
+                {
+                    <article class="rc-card">
+                        <h2><a href="/poem/@entry.Poem?.ID">@entry.Poem?.Title</a></h2>
+                        <div class="rc-muted-inline">@entry.Poem?.PublicAuthorName</div>
+                        <p>@entry.Poem?.PreviewText</p>
+                        @if (!string.IsNullOrWhiteSpace(entry.EditorNote))
+                        {
+                            <blockquote>@entry.EditorNote</blockquote>
+                        }
+                    </article>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public Guid AnthologyId { get; set; }
+
+    private MON.Anthology? CurrentAnthology;
+
+    protected override async Task OnInitializedAsync()
+    {
+        CurrentAnthology = await DbContext.Anthologies
+            .Include(x => x.Entries).ThenInclude(x => x.Poem).ThenInclude(x => x!.Author)
+            .FirstOrDefaultAsync(x => x.ID == AnthologyId);
+    }
+}

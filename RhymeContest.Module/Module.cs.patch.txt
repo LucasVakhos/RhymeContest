@@ -1,0 +1,12 @@
+Обычно XAF сам подхватывает ViewController-классы из сборки Module.
+Если контроллеры не появились, проверь, что файлы включены в проект.
+
+Для SDK-style csproj обычно ничего добавлять не надо.
+
+Если используется старый csproj с явными Compile Include,
+добавь:
+
+<Compile Include="Controllers\ContestWorkflowController.cs" />
+<Compile Include="Controllers\VoteWorkflowController.cs" />
+<Compile Include="Controllers\ModeratorWorkflowController.cs" />
+<Compile Include="Controllers\RevealWorkflowController.cs" />
