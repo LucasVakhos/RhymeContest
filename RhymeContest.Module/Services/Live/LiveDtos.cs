@@ -1,15 +1,7 @@
+﻿namespace RhymeContest.Module.Services.Live;
 
-namespace RhymeContest.Module.Services.Live
+public class LiveVoteDto
 {
-    public class LiveVoteUpdate
-    {
-        public int EntryId { get; set; }
-        public int Score { get; set; }
-    }
-
-    public class LiveUserPresence
-    {
-        public string UserName { get; set; }
-        public string ContestId { get; set; }
-    }
+    public required string UserName { get; set; }
+    public required string ContestId { get; set; }
 }

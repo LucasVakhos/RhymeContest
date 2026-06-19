@@ -1,0 +1,6 @@
+﻿Replace obsolete enum values:
+
+ContestStatus.Announced   -> ContestStatus.Draft
+ContestStatus.Open        -> ContestStatus.AcceptingEntries
+ContestStatus.VotingOpen  -> ContestStatus.Voting
+ContestStatus.Results     -> ContestStatus.Closed

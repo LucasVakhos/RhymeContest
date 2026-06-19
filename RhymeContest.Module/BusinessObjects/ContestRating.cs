@@ -1,10 +1,9 @@
-﻿using DevExpress.Data.Filtering;
+using DevExpress.Data.Filtering;
 using DevExpress.ExpressApp;
 using DevExpress.ExpressApp.ConditionalAppearance;
 using DevExpress.ExpressApp.Editors;
 using DevExpress.ExpressApp.DC;
 using DevExpress.Persistent.Base;
-using DevExpress.Persistent.BaseImpl.EF;
 using DevExpress.Persistent.Validation;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -106,26 +105,26 @@ public class ContestRating : IntBaseObject
         if (OldFirebirdVoteId.HasValue)
             return;
 
-        SetAutoScoreIfLimitsExceeded();
+        ValidateRatingInvariant();
     }
 
-    private void SetAutoScoreIfLimitsExceeded()
+    private void ValidateRatingInvariant()
     {
-        if (ContestEntry == null || Voter == null)
+        if (IsPenalty)
             return;
 
         if (Score < 1 || Score > 5)
             throw new InvalidOperationException("Оценка должна быть от 1 до 5.");
 
+        if (ContestEntry == null)
+            throw new InvalidOperationException("Для оценки не указана работа.");
+
         var contest = ContestEntry.Contest;
         if (contest == null)
-            return;
+            throw new InvalidOperationException("Для оценки не указан конкурс.");
 
         if (contest.Status != ContestStatus.Voting)
             throw new InvalidOperationException("Оценивать работы можно только на этапе голосования.");
-
-        if (ContestEntry.Author == Voter)
-            throw new InvalidOperationException("Автор не может оценивать собственную работу.");
 
         if (ContestEntry.OutOfContest || ContestEntry.IsClosed)
             throw new InvalidOperationException("Нельзя оценивать снятую работу или работу вне конкурса.");
@@ -133,32 +132,42 @@ public class ContestRating : IntBaseObject
         if (ContestEntry.ModerationStatus != ContestEntryModerationStatus.Approved)
             throw new InvalidOperationException("Нельзя оценивать работу, не допущенную модератором.");
 
+        // Self-vote разрешён предметной логикой: голос сохраняется, но IsCounted=false.
+        // Это важно, чтобы автор не раскрывал себя отказом от голосования за свою работу.
+        if (Voter != null && ContestEntry.Author != null && ContestEntry.Author.ID == Voter.ID)
+            IsCounted = false;
+
+        EnsureNoDuplicateVoteInObjectSpace();
+    }
+
+    private void EnsureNoDuplicateVoteInObjectSpace()
+    {
         var objectSpace = ((IObjectSpaceLink)this).ObjectSpace;
-        if (objectSpace == null)
+        if (objectSpace == null || ContestEntry == null)
             return;
 
-        var existingRatings = objectSpace.GetObjects<ContestRating>(
-            CriteriaOperator.Parse("Voter = ? AND ContestEntry.Contest = ?", Voter, contest));
+        var entryId = ContestEntry.ID;
+        var query = objectSpace.GetObjectsQuery<ContestRating>()
+            .Where(x =>
+                x.ContestEntry != null &&
+                x.ContestEntry.ID == entryId &&
+                !x.IsPenalty);
 
-        var sameEntryCount = 0;
-        var sameScoreCount = 0;
+        if (ID != 0)
+            query = query.Where(x => x.ID != ID);
 
-        foreach (ContestRating rating in existingRatings)
+        if (Voter != null)
         {
-            if (ReferenceEquals(rating, this))
-                continue;
-
-            if (rating.ContestEntry == ContestEntry)
-                sameEntryCount++;
-
-            if (rating.Score == Score)
-                sameScoreCount++;
+            var voterId = Voter.ID;
+            if (query.Any(x => x.Voter != null && x.Voter.ID == voterId))
+                throw new InvalidOperationException("Одна работа может получить только одну оценку от одного голосующего.");
         }
 
-        if (sameEntryCount > 0)
-            throw new InvalidOperationException("Одна работа может получить только одну оценку от одного голосующего.");
-
-        if (sameScoreCount > 0)
-            throw new InvalidOperationException("Лимит 5-1 нарушен: каждую оценку от 5 до 1 можно использовать только один раз.");
+        if (!string.IsNullOrWhiteSpace(VoteFingerprint))
+        {
+            var fingerprint = VoteFingerprint;
+            if (query.Any(x => x.VoteFingerprint == fingerprint))
+                throw new InvalidOperationException("За эту работу уже был принят голос с таким отпечатком.");
+        }
     }
 }

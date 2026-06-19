@@ -197,12 +197,11 @@
 }
 else
 {
-    <component type="typeof(SplashScreen)"
-               render-mode="Static"
-               param-Caption='"Состязание Поэтов"'
-               param-ImagePath='"images/SplashScreen.svg"' />
-
-    <app class="d-none">
+    @* Public Razor routes are rendered through App.razor.
+       Do not wrap the Blazor app in d-none and do not show the XAF splash here:
+       if a public component fails to start, the old markup looked like an endless spinner
+       on every link/button. XAF routes are still handled by App.razor NotFound fallback. *@
+    <app>
         <component type="typeof(App)" render-mode="Server" />
     </app>
 

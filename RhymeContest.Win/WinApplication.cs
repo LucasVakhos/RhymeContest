@@ -1,4 +1,4 @@
-using DevExpress.EntityFrameworkCore.Security;
+﻿using DevExpress.EntityFrameworkCore.Security;
 using DevExpress.ExpressApp;
 using DevExpress.ExpressApp.ApplicationBuilder;
 using DevExpress.ExpressApp.EFCore;
@@ -20,14 +20,17 @@ namespace RhymeContest.Win
     {
         public RhymeContestWindowsFormsApplication()
         {
-            SplashScreen = new DXSplashScreen(typeof(RCSplashScreen), new DefaultOverlayFormOptions());
+            // Custom RCSplashScreen is disabled in source packages to avoid MSBuild
+            // MSB3821/MOTW errors for RCSplashScreen.resx after downloading from the Internet.
+            // Use the default XAF splash screen, or re-enable this line locally after Unblock-File.
+            // SplashScreen = new DXSplashScreen(typeof(RCSplashScreen), new DefaultOverlayFormOptions());
             ApplicationName = "RhymeContest";
             CheckCompatibilityType = DevExpress.ExpressApp.CheckCompatibilityType.DatabaseSchema;
             UseOldTemplates = false;
             DatabaseVersionMismatch += RhymeContestWindowsFormsApplication_DatabaseVersionMismatch;
             CustomizeLanguagesList += RhymeContestWindowsFormsApplication_CustomizeLanguagesList;
         }
-        void RhymeContestWindowsFormsApplication_CustomizeLanguagesList(object sender, CustomizeLanguagesListEventArgs e)
+        void RhymeContestWindowsFormsApplication_CustomizeLanguagesList(object? sender, CustomizeLanguagesListEventArgs e)
         {
             string userLanguageName = System.Threading.Thread.CurrentThread.CurrentUICulture.Name;
             if (userLanguageName != "en-US" && e.Languages.IndexOf(userLanguageName) == -1)

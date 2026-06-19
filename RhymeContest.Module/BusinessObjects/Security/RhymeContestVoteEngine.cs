@@ -25,6 +25,15 @@ public sealed class RhymeContestVoteEngine : IRhymeContestVoteEngine
         if (entry.Contest == null)
             return new VoteDecision(false, false, "Конкурс не указан.");
 
+        if (entry.Contest.Status != ContestStatus.Voting)
+            return new VoteDecision(false, false, "Голосование сейчас закрыто.");
+
+        if (entry.OutOfContest || entry.IsClosed)
+            return new VoteDecision(false, false, "Нельзя оценивать снятую работу или работу вне конкурса.");
+
+        if (entry.ModerationStatus != ContestEntryModerationStatus.Approved)
+            return new VoteDecision(false, false, "Нельзя оценивать работу, не допущенную модератором.");
+
         if (string.IsNullOrWhiteSpace(voterIpAddress) && voter == null)
             return new VoteDecision(false, false, "Для гостевого голоса нужен IP или иной отпечаток посетителя.");
 

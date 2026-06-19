@@ -27,6 +27,7 @@ namespace RhymeContest.Module
             AdditionalExportedTypes.Add(typeof(RhymeContest.Module.BusinessObjects.Contest));
             AdditionalExportedTypes.Add(typeof(RhymeContest.Module.BusinessObjects.ContestEntry));
             AdditionalExportedTypes.Add(typeof(RhymeContest.Module.BusinessObjects.ContestRating));
+            AdditionalExportedTypes.Add(typeof(RhymeContest.Module.BusinessObjects.Audit.VoteAuditTrail));
             AdditionalExportedTypes.Add(typeof(RhymeContest.Module.BusinessObjects.Reveal.ContestRevealSnapshot));
             AdditionalExportedTypes.Add(typeof(RhymeContest.Module.BusinessObjects.Reveal.ContestRevealEntrySnapshot));
             AdditionalExportedTypes.Add(typeof(RhymeContest.Module.BusinessObjects.Reveal.ContestRevealRatingSnapshot));

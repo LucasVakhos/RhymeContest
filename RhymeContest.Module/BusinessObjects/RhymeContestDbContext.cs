@@ -37,6 +37,7 @@ namespace RhymeContest.Module.BusinessObjects
         public DbSet<ContestTopicSuggestion> ContestTopicSuggestions { get; set; }
         public DbSet<ContestTopicSelectionVote> ContestTopicSelectionVotes { get; set; }
         public DbSet<RhymeContest.Module.BusinessObjects.ContestRating> ContestRatings { get; set; }
+        public DbSet<RhymeContest.Module.BusinessObjects.Audit.VoteAuditTrail> VoteAuditTrails { get; set; }
         public DbSet<RhymeContest.Module.BusinessObjects.Reveal.ContestRevealSnapshot> ContestRevealSnapshots { get; set; }
         public DbSet<RhymeContest.Module.BusinessObjects.Reveal.ContestRevealEntrySnapshot> ContestRevealEntrySnapshots { get; set; }
         public DbSet<RhymeContest.Module.BusinessObjects.Reveal.ContestRevealRatingSnapshot> ContestRevealRatingSnapshots { get; set; }
@@ -89,7 +90,12 @@ namespace RhymeContest.Module.BusinessObjects
             });
             modelBuilder.Entity<RhymeContest.Module.BusinessObjects.ContestRating>(b =>
             {
-                b.HasIndex(nameof(RhymeContest.Module.BusinessObjects.ContestRating.ContestEntryId), nameof(RhymeContest.Module.BusinessObjects.ContestRating.VoterId)).IsUnique();
+                b.HasIndex(x => new { x.ContestEntryId, x.VoterId })
+                    .IsUnique()
+                    .HasFilter("[VoterId] IS NOT NULL");
+                b.HasIndex(x => new { x.ContestEntryId, x.VoteFingerprint })
+                    .IsUnique()
+                    .HasFilter("[VoteFingerprint] IS NOT NULL AND [VoteFingerprint] <> ''");
                 b.HasOne(cr => cr.ContestEntry)
                     .WithMany(ce => ce.Ratings)
                     .HasForeignKey(cr => cr.ContestEntryId);

@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
@@ -70,7 +70,7 @@ public sealed class OkAuthService
 
         // Важно: OK Graph API по документации сейчас предназначен для групп.
         // Для регистрации пользователя используем официальный REST-метод users.getCurrentUser.
-        var parameters = new SortedDictionary<string, string>
+        var parameters = new SortedDictionary<string, string?>
         {
             ["application_key"] = options.PublicKey,
             ["format"] = "json",
@@ -94,10 +94,10 @@ public sealed class OkAuthService
         return profile;
     }
 
-    private string BuildSignedRequest(SortedDictionary<string, string> parameters, string accessToken)
+    private string BuildSignedRequest(SortedDictionary<string, string?> parameters, string accessToken)
     {
         var sessionSecret = Md5(accessToken + options.ClientSecret);
-        var raw = string.Concat(parameters.Select(x => x.Key + "=" + x.Value));
+        var raw = string.Concat(parameters.Select(x => x.Key + "=" + (x.Value ?? string.Empty)));
         return Md5(raw + sessionSecret);
     }
 

@@ -1,0 +1,59 @@
+﻿@page "/shadow-moderation"
+@using RhymeContest.Module.Services.Moderation
+@inject ShadowModerationReportServiceXaf ReportService
+
+<h3>Shadow Moderation Dashboard</h3>
+
+<div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+    <div><b>Всего оценок:</b> @Report.Summary.TotalRatings</div>
+    <div><b>Засчитано:</b> @Report.Summary.CountedRatings</div>
+    <div><b>Shadow-ban:</b> @Report.Summary.ShadowBannedRatings</div>
+    <div><b>Rollback:</b> @Report.Summary.RollbackRatings</div>
+    <div><b>IP группы:</b> @Report.Summary.SameIpGroups</div>
+    <div><b>Fingerprint группы:</b> @Report.Summary.SameFingerprintGroups</div>
+</div>
+
+<h4>Подозрительные голоса</h4>
+
+<table class="table table-sm table-striped">
+    <thead>
+        <tr>
+            <th>Rating</th>
+            <th>Entry</th>
+            <th>Contest</th>
+            <th>Voter</th>
+            <th>Author</th>
+            <th>Score</th>
+            <th>Counted</th>
+            <th>Trust</th>
+            <th>Suspicion</th>
+            <th>Reason</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var row in Report.SuspiciousVotes)
+        {
+            <tr>
+                <td>@row.RatingId</td>
+                <td>@row.EntryId</td>
+                <td>@row.ContestId</td>
+                <td>@row.VoterName</td>
+                <td>@row.AuthorName</td>
+                <td>@row.Score</td>
+                <td>@row.IsCounted</td>
+                <td>@row.TrustScore (@row.TrustLevel)</td>
+                <td>@row.SuspicionScore</td>
+                <td>@row.PenaltyReason</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private ShadowModerationReport Report { get; set; } = new();
+
+    protected override void OnInitialized()
+    {
+        Report = ReportService.BuildReport();
+    }
+}

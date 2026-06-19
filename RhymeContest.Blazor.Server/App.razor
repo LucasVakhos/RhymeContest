@@ -1,3 +1,11 @@
 @using DevExpress.ExpressApp.Blazor.Components
+@using Microsoft.AspNetCore.Components.Routing
 
-<XafApplication />
+<Router AppAssembly="typeof(App).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" />
+    </Found>
+    <NotFound>
+        <DevExpress.ExpressApp.Blazor.Components.XafApplication />
+    </NotFound>
+</Router>

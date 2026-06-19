@@ -1,0 +1,9 @@
+﻿Find file with:
+
+<XafApplication />
+
+Add:
+
+@using DevExpress.ExpressApp.Blazor
+
+OR remove component if unused.

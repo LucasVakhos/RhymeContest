@@ -16,11 +16,11 @@ namespace RhymeContest.Win
     // For more typical usage scenarios, be sure to check out https://docs.devexpress.com/eXpressAppFramework/DevExpress.ExpressApp.ModuleBase.
     public sealed class RhymeContestWinModule : ModuleBase
     {
-        //void Application_CreateCustomModelDifferenceStore(object sender, CreateCustomModelDifferenceStoreEventArgs e) {
+        //void Application_CreateCustomModelDifferenceStore(object? sender, CreateCustomModelDifferenceStoreEventArgs e) {
         //    e.Store = new ModelDifferenceDbStore((XafApplication)sender, typeof(ModelDifference), true, "Win");
         //    e.Handled = true;
         //}
-        void Application_CreateCustomUserModelDifferenceStore(object sender, CreateCustomModelDifferenceStoreEventArgs e)
+        void Application_CreateCustomUserModelDifferenceStore(object? sender, CreateCustomModelDifferenceStoreEventArgs e)
         {
             e.Store = new ModelDifferenceDbStore((XafApplication)sender, typeof(ModelDifference), false, "Win");
             e.Handled = true;

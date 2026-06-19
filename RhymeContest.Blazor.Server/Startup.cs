@@ -21,6 +21,7 @@ using RhymeContest.Blazor.Server.Services.Production;
 using RhymeContest.WebApi.JWT;
 using RhymeContest.Module.BusinessObjects;
 using RhymeContest.Blazor.Server.Services.Auth;
+using RhymeContest.Blazor.Server.Services.Voting;
 using System.Text;
 
 namespace RhymeContest.Blazor.Server
@@ -62,6 +63,26 @@ namespace RhymeContest.Blazor.Server
             services.AddSingleton<LeaderboardCache>();
             services.AddSingleton<RhymeContest.Blazor.Server.Services.Production.LiveLeaderboardService>();
             services.AddHttpContextAccessor();
+
+            // Public Razor pages (/contests, /poems, /author/...) inject RhymeContestDbContext directly.
+            // We intentionally do NOT use services.AddDbContext<RhymeContestDbContext>() here,
+            // because a normal EF registration can interfere with XAF SecuredEFCore options.
+            // This manual scoped factory is only for public read/write Razor pages.
+            services.AddScoped<RhymeContest.Module.BusinessObjects.RhymeContestDbContext>(_ =>
+            {
+                string? connectionString = Configuration.GetConnectionString("ConnectionString");
+#if EASYTEST
+                connectionString = Configuration.GetConnectionString("EasyTestConnectionString") ?? connectionString;
+#endif
+                ArgumentNullException.ThrowIfNull(connectionString);
+
+                var optionsBuilder = new DbContextOptionsBuilder<RhymeContest.Module.BusinessObjects.RhymeContestDbContext>();
+                optionsBuilder.UseSqlServer(connectionString);
+                optionsBuilder.UseObjectSpaceLinkProxies();
+                return new RhymeContest.Module.BusinessObjects.RhymeContestDbContext(optionsBuilder.Options);
+            });
+
+            services.AddRhymeContestVotingV41();
             services.AddScoped<IAuthenticationTokenProvider, JwtTokenProviderService>();
             services.AddScoped<CircuitHandler, CircuitHandlerProxy>();
             services.AddXaf(Configuration, builder =>

@@ -1,4 +1,4 @@
-using DevExpress.EntityFrameworkCore.Security;
+﻿using DevExpress.EntityFrameworkCore.Security;
 using DevExpress.ExpressApp;
 using DevExpress.ExpressApp.ApplicationBuilder;
 using DevExpress.ExpressApp.Blazor;
@@ -32,7 +32,7 @@ namespace RhymeContest.Blazor.Server
             }
 #endif
         }
-        void RhymeContestBlazorApplication_DatabaseVersionMismatch(object sender, DatabaseVersionMismatchEventArgs e)
+        void RhymeContestBlazorApplication_DatabaseVersionMismatch(object? sender, DatabaseVersionMismatchEventArgs e)
         {
 #if EASYTEST || DEBUG
             e.Updater.Update();

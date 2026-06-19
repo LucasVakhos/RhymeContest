@@ -28,6 +28,17 @@
     <EmbeddedResource Include="Images\Logo.svg" />
     <EmbeddedResource Include="Images\ExpressAppLogo.png" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- Disabled together with custom splash screen. Downloaded ZIPs on Windows
+         can mark .resx files with Mark-of-the-Web and break GenerateResource. -->
+    <Compile Remove="RCSplashScreen.cs" />
+    <Compile Remove="RCSplashScreen.Designer.cs" />
+    <EmbeddedResource Remove="RCSplashScreen.resx" />
+    <None Include="RCSplashScreen.cs" />
+    <None Include="RCSplashScreen.Designer.cs" />
+    <None Include="RCSplashScreen.resx" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="DevExpress.ExpressApp" />
     <PackageReference Include="DevExpress.ExpressApp.CodeAnalysis" />
